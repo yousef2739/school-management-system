@@ -8,12 +8,12 @@
     @guest
         <h1>hello not user</h1>
     @endguest
-    <div id="carouselExampleControls" class="carousel slide bs-slider box-slider" data-ride="carousel" data-pause="hover" data-interval="false" >
+    <div id="carouselExampleControls" class="carousel slide bs-slider box-slider" data-bs-ride="carousel" data-bs-pause="hover" data-bs-interval="false" >
 		<!-- Indicators -->
 		<ol class="carousel-indicators">
-			<li data-target="#carouselExampleControls" data-slide-to="0" class="active"></li>
-			<li data-target="#carouselExampleControls" data-slide-to="1"></li>
-			<li data-target="#carouselExampleControls" data-slide-to="2"></li>
+			<li data-bs-target="#carouselExampleControls" data-bs-slide-to="0" class="active"></li>
+			<li data-bs-target="#carouselExampleControls" data-bs-slide-to="1"></li>
+			<li data-bs-target="#carouselExampleControls" data-bs-slide-to="2"></li>
 		</ol>
 		<div class="carousel-inner" role="listbox">
 			<div class="carousel-item active">
@@ -21,7 +21,7 @@
 					<div class="dtab">
 						<div class="container">
 							<div class="row">
-								<div class="col-md-12 col-sm-12 text-right">
+								<div class="col-md-12 col-sm-12 text-end">
 									<div class="big-tagline">
 										<h2><strong>SmartEDU </strong> education College</h2>
 										<p class="lead">With Landigoo responsive landing page template, you can promote your all hosting, domain and email services. </p>
@@ -40,7 +40,7 @@
 					<div class="dtab">
 						<div class="container">
 							<div class="row">
-								<div class="col-md-12 col-sm-12 text-left">
+								<div class="col-md-12 col-sm-12 text-start">
 									<div class="big-tagline">
 										<h2 data-animation="animated zoomInRight">SmartEDU <strong>education school</strong></h2>
 										<p class="lead" data-animation="animated fadeInLeft">With Landigoo responsive landing page template, you can promote your all hosting, domain and email services. </p>
@@ -76,13 +76,13 @@
 				</div><!-- end section -->
 			</div>
 			<!-- Left Control -->
-			<a class="new-effect carousel-control-prev" href="#carouselExampleControls" role="button" data-slide="prev">
+			<a class="new-effect carousel-control-prev" href="#carouselExampleControls" role="button" data-bs-slide="prev">
 				<span class="fa fa-angle-left" aria-hidden="true"></span>
 				<span class="sr-only">Previous</span>
 			</a>
 
 			<!-- Right Control -->
-			<a class="new-effect carousel-control-next" href="#carouselExampleControls" role="button" data-slide="next">
+			<a class="new-effect carousel-control-next" href="#carouselExampleControls" role="button" data-bs-slide="next">
 				<span class="fa fa-angle-right" aria-hidden="true"></span>
 				<span class="sr-only">Next</span>
 			</a>
@@ -214,7 +214,7 @@
 
 	<div class="section cl">
 		<div class="container">
-			<div class="row text-left stat-wrap">
+			<div class="row text-start stat-wrap">
 				<div class="col-md-4 col-sm-4 col-xs-12">
 					<span data-scroll class="global-radius icon_wrap effect-1 alignleft"><i class="flaticon-study"></i></span>
 					<p class="stat_count">12000</p>
@@ -247,8 +247,8 @@
                 <div class="col-md-6 offset-md-3">
                     <div class="message-box">
                         <ul class="nav nav-pills nav-stacked" id="myTabs">
-                            <li><a class="active" href="#tab1" data-toggle="pill">Monthly Subscription</a></li>
-                            <li><a href="#tab2" data-toggle="pill">Yearly Subscription</a></li>
+                            <li><a class="nav-link active" href="#tab1" data-bs-toggle="pill">Monthly Subscription</a></li>
+                            <li><a class="nav-link" href="#tab2" data-bs-toggle="pill">Yearly Subscription</a></li>
                         </ul>
                     </div>
                 </div><!-- end col -->
@@ -399,8 +399,9 @@
 
             <div class="row">
                 <div class="col-md-12 col-sm-12">
-                    <div class="testi-carousel owl-carousel owl-theme">
-                        <div class="testimonial clearfix">
+                    <div id="testimonials-carousel" class="testi-carousel carousel slide" data-bs-ride="carousel" data-bs-interval="7000">
+                        <div class="carousel-inner">
+                        <div class="testimonial clearfix carousel-item active">
 							<div class="testi-meta">
                                 <img src="images/testi_01.png" alt="" class="img-fluid">
                                 <h4>James Fernando </h4>
@@ -413,7 +414,7 @@
                         </div>
                         <!-- end testimonial -->
 
-                        <div class="testimonial clearfix">
+                        <div class="testimonial clearfix carousel-item">
 							<div class="testi-meta">
                                 <img src="images/testi_02.png" alt="" class="img-fluid">
                                 <h4>Jacques Philips </h4>
@@ -426,7 +427,7 @@
                         </div>
                         <!-- end testimonial -->
 
-                        <div class="testimonial clearfix">
+                        <div class="testimonial clearfix carousel-item">
 							<div class="testi-meta">
                                 <img src="images/testi_03.png" alt="" class="img-fluid ">
                                 <h4>Venanda Mercy </h4>
@@ -438,7 +439,7 @@
                             <!-- end testi-meta -->
                         </div>
                         <!-- end testimonial -->
-                        <div class="testimonial clearfix">
+                        <div class="testimonial clearfix carousel-item">
 							<div class="testi-meta">
                                 <img src="images/testi_01.png" alt="" class="img-fluid">
                                 <h4>James Fernando </h4>
@@ -451,7 +452,7 @@
                         </div>
                         <!-- end testimonial -->
 
-                        <div class="testimonial clearfix">
+                        <div class="testimonial clearfix carousel-item">
 							<div class="testi-meta">
                                 <img src="images/testi_02.png" alt="" class="img-fluid">
                                 <h4>Jacques Philips </h4>
@@ -464,7 +465,7 @@
                         </div>
                         <!-- end testimonial -->
 
-                        <div class="testimonial clearfix">
+                        <div class="testimonial clearfix carousel-item">
 							<div class="testi-meta">
                                 <img src="images/testi_03.png" alt="" class="img-fluid">
                                 <h4>Venanda Mercy </h4>
@@ -475,6 +476,13 @@
                             </div>
                             <!-- end testi-meta -->
                         </div><!-- end testimonial -->
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#testimonials-carousel" data-bs-slide="prev" aria-label="Previous testimonial">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#testimonials-carousel" data-bs-slide="next" aria-label="Next testimonial">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        </button>
                     </div><!-- end carousel -->
                 </div><!-- end col -->
             </div><!-- end row -->

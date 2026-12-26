@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
     <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="css/bootstrap.min.css">
+    @vite(['resources/css/bootstrap.css', 'resources/js/app.js'])
     <!-- Site CSS -->
     <link rel="stylesheet" href="style.css">
     <!-- ALL VERSION CSS -->
@@ -29,29 +29,21 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="css/custom.css">
 
-    <!-- Modernizer for Portfolio -->
-    <script src="js/modernizer.js"></script>
-
-    <!--[if lt IE 9]>
-      <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
-      <script src="https://oss.maxcdn.com/libs/respond.js/1.4.2/respond.min.js"></script>
-    <![endif]-->
-
 </head>
 <body class="host_version"> 
 
 	<!-- Modal -->
-	<div class="modal fade" id="login" tabindex="-1" role="dialog" aria-labelledby="myModalLabel">
+	<div class="modal fade" id="login" tabindex="-1" role="dialog" aria-labelledby="login-title" @if ($errors->login->any()) data-login-errors @endif>
 	  <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
 		<div class="modal-content">
 			<div class="modal-header tit-up">
-				<button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
-				<h4 class="modal-title">Customer Login</h4>
+				<button type="button" class="close" data-bs-dismiss="modal" aria-label="Close">&times;</button>
+				<h4 class="modal-title" id="login-title">Customer Login</h4>
 			</div>
 			<div class="modal-body customer-box">
 				<!-- Nav tabs -->
 				<ul class="nav nav-tabs">
-					<li><a class="active" href="#Login" data-toggle="tab">Login</a></li>
+					<li><a class="active" href="#Login" data-bs-toggle="tab">Login</a></li>
 				</ul>
 				<!-- Tab panes -->
 				<div class="tab-content">
@@ -109,17 +101,17 @@
 				<a class="navbar-brand" href="index.html">
 					<img src="images/logo.png" alt="" />
 				</a>
-				<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbars-host" aria-controls="navbars-rs-food" aria-expanded="false" aria-label="Toggle navigation">
+				<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbars-host" aria-controls="navbars-rs-food" aria-expanded="false" aria-label="Toggle navigation">
 					<span class="icon-bar"></span>
                     <span class="icon-bar"></span>
                     <span class="icon-bar"></span>
 				</button>
 				<div class="collapse navbar-collapse" id="navbars-host">
-					<ul class="navbar-nav ml-auto">
+					<ul class="navbar-nav ms-auto">
 						<li class="nav-item active"><a class="nav-link" href="index.html">Home</a></li>
 						<li class="nav-item"><a class="nav-link" href="about.html">About Us</a></li>
 						<li class="nav-item dropdown">
-							<a class="nav-link dropdown-toggle" href="#" id="dropdown-a" data-toggle="dropdown">Course </a>
+							<a class="nav-link dropdown-toggle" href="#" id="dropdown-a" data-bs-toggle="dropdown">Course </a>
 							<div class="dropdown-menu" aria-labelledby="dropdown-a">
 								<a class="dropdown-item" href="course-grid-2.html">Course Grid 2 </a>
 								<a class="dropdown-item" href="course-grid-3.html">Course Grid 3 </a>
@@ -127,7 +119,7 @@
 							</div>
 						</li>
 						<li class="nav-item dropdown">
-							<a class="nav-link dropdown-toggle" href="#" id="dropdown-a" data-toggle="dropdown">Blog </a>
+							<a class="nav-link dropdown-toggle" href="#" id="dropdown-a" data-bs-toggle="dropdown">Blog </a>
 							<div class="dropdown-menu" aria-labelledby="dropdown-a">
 								<a class="dropdown-item" href="blog.html">Blog </a>
 								<a class="dropdown-item" href="blog-single.html">Blog single </a>
@@ -139,7 +131,7 @@
 					</ul>
                     @guest
                     <ul class="nav navbar-nav navbar-right">
-                        <li><a class="hover-btn-new log orange" href="#" data-toggle="modal" data-target="#login"><span>Book Now</span></a></li>
+                        <li><a class="hover-btn-new log orange" href="#" data-bs-toggle="modal" data-bs-target="#login"><span>Book Now</span></a></li>
                     </ul>
                     @else 
                     <ul class="nav navbar-nav navbar-right">
@@ -254,15 +246,9 @@
         </div><!-- end container -->
     </div><!-- end copyrights -->
 
-    <a href="#" id="scroll-to-top" class="dmtop global-radius"><i class="fa fa-angle-up"></i></a>
+    <a href="#" id="scroll-to-top" class="dmtop global-radius" aria-label="Scroll to top"><i class="fa fa-angle-up"></i></a>
 
-    <!-- ALL JS FILES -->
-    <script src="js/all.js"></script>
-    @if ($errors->login->any())
-        <script>jQuery(function ($) { $('#login').modal('show'); });</script>
-    @endif
-    <!-- ALL PLUGINS -->
-    <script src="js/custom.js"></script>
+
 	<script src="js/timeline.min.js"></script>
 	<script>
 		timeline(document.querySelectorAll('.timeline'), {

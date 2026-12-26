@@ -1,7 +1,6 @@
 @extends('admin.layoutAdmin.layout')
 @section('content')
     
-@endsection
             <div class="main-panel">
 				<div class="content">
 					<div class="container-fluid">
@@ -168,7 +167,7 @@
 										<p class="card-category">Complete</p>
 									</div>
 									<div class="card-body">
-										<div id="task-complete" class="chart-circle mt-4 mb-3"></div>
+										<div id="task-complete" class="chart-circle mt-4 mb-3" role="progressbar" aria-label="Tasks completed" aria-valuenow="80" aria-valuemin="0" aria-valuemax="100"><span>80%</span></div>
 									</div>
 									<div class="card-footer">
 										<div class="legend"><i class="la la-circle text-primary"></i> Completed</div>
@@ -183,11 +182,7 @@
 										Map of the distribution of users around the world</p>
 									</div>
 									<div class="card-body">
-										<div class="mapcontainer">
-											<div class="map">
-												<span>Alternative content for the map</span>
-											</div>
-										</div>
+										<img class="img-fluid w-100" src="{{ asset('images/world-map.png') }}" alt="World map">
 									</div>
 								</div>
 							</div>
@@ -198,12 +193,12 @@
 									<div class="card-body">
 										<p class="fw-bold mt-1">My Balance</p>
 										<h4><b>$ 3,018</b></h4>
-										<a href="#" class="btn btn-primary btn-full text-left mt-3 mb-3"><i class="la la-plus"></i> Add Balance</a>
+										<a href="#" class="btn btn-primary btn-full text-start mt-3 mb-3"><i class="la la-plus"></i> Add Balance</a>
 									</div>
 									<div class="card-footer">
 										<ul class="nav">
 											<li class="nav-item"><a class="btn btn-default btn-link" href="#"><i class="la la-history"></i> History</a></li>
-											<li class="nav-item ml-auto"><a class="btn btn-default btn-link" href="#"><i class="la la-refresh"></i> Refresh</a></li>
+											<li class="nav-item ms-auto"><a class="btn btn-default btn-link" href="#"><i class="la la-refresh"></i> Refresh</a></li>
 										</ul>
 									</div>
 								</div>
@@ -217,7 +212,7 @@
 												<span class="text-muted fw-bold"> $3K</span>
 											</div>
 											<div class="progress mb-2" style="height: 7px;">
-												<div class="progress-bar bg-success" role="progressbar" style="width: 78%" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100" data-toggle="tooltip" data-placement="top" title="78%"></div>
+												<div class="progress-bar bg-success" role="progressbar" style="width: 78%" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100" data-bs-toggle="tooltip" data-bs-placement="top" title="78%"></div>
 											</div>
 										</div>
 										<div class="progress-card">
@@ -226,7 +221,7 @@
 												<span class="text-muted fw-bold"> 576</span>
 											</div>
 											<div class="progress mb-2" style="height: 7px;">
-												<div class="progress-bar bg-info" role="progressbar" style="width: 65%" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" data-toggle="tooltip" data-placement="top" title="65%"></div>
+												<div class="progress-bar bg-info" role="progressbar" style="width: 65%" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" data-bs-toggle="tooltip" data-bs-placement="top" title="65%"></div>
 											</div>
 										</div>
 										<div class="progress-card">
@@ -235,7 +230,7 @@
 												<span class="text-muted fw-bold"> 70%</span>
 											</div>
 											<div class="progress mb-2" style="height: 7px;">
-												<div class="progress-bar bg-primary" role="progressbar" style="width: 70%" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100" data-toggle="tooltip" data-placement="top" title="70%"></div>
+												<div class="progress-bar bg-primary" role="progressbar" style="width: 70%" aria-valuenow="70" aria-valuemin="0" aria-valuemax="100" data-bs-toggle="tooltip" data-bs-placement="top" title="70%"></div>
 											</div>
 										</div>
 										<div class="progress-card">
@@ -244,7 +239,7 @@
 												<span class="text-muted fw-bold"> 60%</span>
 											</div>
 											<div class="progress mb-2" style="height: 7px;">
-												<div class="progress-bar bg-warning" role="progressbar" style="width: 60%" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" data-toggle="tooltip" data-placement="top" title="60%"></div>
+												<div class="progress-bar bg-warning" role="progressbar" style="width: 60%" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" data-bs-toggle="tooltip" data-bs-placement="top" title="60%"></div>
 											</div>
 										</div>
 									</div>
@@ -363,7 +358,7 @@
 														<th>
 															<div class="form-check">
 																<label class="form-check-label">
-																	<input class="form-check-input  select-all-checkbox" type="checkbox" data-select="checkbox" data-target=".task-select">
+																	<input class="form-check-input  select-all-checkbox" type="checkbox" data-select="checkbox">
 																	<span class="form-check-sign"></span>
 																</label>
 															</div>
@@ -383,12 +378,12 @@
 															</div>
 														</td>
 														<td>Planning new project structure</td>
-														<td class="td-actions text-right">
+														<td class="td-actions text-end">
 															<div class="form-button-action">
-																<button type="button" data-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
+																<button type="button" data-bs-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
 																	<i class="la la-edit"></i>
 																</button>
-																<button type="button" data-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
+																<button type="button" data-bs-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
 																	<i class="la la-times"></i>
 																</button>
 															</div>
@@ -404,12 +399,12 @@
 															</div>
 														</td>
 														<td>Update Fonts</td>
-														<td class="td-actions text-right">
+														<td class="td-actions text-end">
 															<div class="form-button-action">
-																<button type="button" data-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
+																<button type="button" data-bs-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
 																	<i class="la la-edit"></i>
 																</button>
-																<button type="button" data-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
+																<button type="button" data-bs-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
 																	<i class="la la-times"></i>
 																</button>
 															</div>
@@ -426,12 +421,12 @@
 														</td>
 														<td>Add new Post
 														</td>
-														<td class="td-actions text-right">
+														<td class="td-actions text-end">
 															<div class="form-button-action">
-																<button type="button" data-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
+																<button type="button" data-bs-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
 																	<i class="la la-edit"></i>
 																</button>
-																<button type="button" data-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
+																<button type="button" data-bs-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
 																	<i class="la la-times"></i>
 																</button>
 															</div>
@@ -447,12 +442,12 @@
 															</div>
 														</td>
 														<td>Finalise the design proposal</td>
-														<td class="td-actions text-right">
+														<td class="td-actions text-end">
 															<div class="form-button-action">
-																<button type="button" data-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
+																<button type="button" data-bs-toggle="tooltip" title="Edit Task" class="btn btn-link <btn-simple-primary">
 																	<i class="la la-edit"></i>
 																</button>
-																<button type="button" data-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
+																<button type="button" data-bs-toggle="tooltip" title="Remove" class="btn btn-link btn-simple-danger">
 																	<i class="la la-times"></i>
 																</button>
 															</div>
@@ -493,7 +488,7 @@
 								</li>
 							</ul>
 						</nav>
-						<div class="copyright ml-auto">
+						<div class="copyright ms-auto">
 							2018, made with <i class="la la-heart heart text-danger"></i> by <a href="http://www.themekita.com">ThemeKita</a>
 						</div>				
 					</div>
@@ -507,7 +502,7 @@
 			<div class="modal-content">
 				<div class="modal-header bg-primary">
 					<h6 class="modal-title"><i class="la la-frown-o"></i> Under Development</h6>
-					<button type="button" class="close" data-dismiss="modal" aria-label="Close">
+					<button type="button" class="close btn btn-link" data-bs-dismiss="modal" aria-label="Close">
 						<span aria-hidden="true">&times;</span>
 					</button>
 				</div>
@@ -517,24 +512,13 @@
 						<b>We'll let you know when it's done</b></p>
 				</div>
 				<div class="modal-footer">
-					<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
 				</div>
 			</div>
 		</div>
 	</div>
-</body>
-<script src="assets/js/core/jquery.3.2.1.min.js"></script>
-<script src="assets/js/plugin/jquery-ui-1.12.1.custom/jquery-ui.min.js"></script>
-<script src="assets/js/core/popper.min.js"></script>
-<script src="assets/js/core/bootstrap.min.js"></script>
-<script src="assets/js/plugin/chartist/chartist.min.js"></script>
-<script src="assets/js/plugin/chartist/plugin/chartist-plugin-tooltip.min.js"></script>
-<script src="assets/js/plugin/bootstrap-notify/bootstrap-notify.min.js"></script>
-<script src="assets/js/plugin/bootstrap-toggle/bootstrap-toggle.min.js"></script>
-<script src="assets/js/plugin/jquery-mapael/jquery.mapael.min.js"></script>
-<script src="assets/js/plugin/jquery-mapael/maps/world_countries.min.js"></script>
-<script src="assets/js/plugin/chart-circle/circles.min.js"></script>
-<script src="assets/js/plugin/jquery-scrollbar/jquery.scrollbar.min.js"></script>
-<script src="assets/js/ready.min.js"></script>
-<script src="assets/js/demo.js"></script>
-</html>
+@endsection
+
+@push('scripts')
+    @vite('resources/js/dashboard.js')
+@endpush

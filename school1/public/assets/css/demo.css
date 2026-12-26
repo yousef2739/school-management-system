@@ -99,3 +99,14 @@
 .from-show-notify label{
 	padding-top: 0.65rem;
 }
+#task-complete {
+    display: grid;
+    place-items: center;
+    width: 150px;
+    height: 150px;
+    margin-inline: auto;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, white calc(100% - 8px), transparent 0),
+        conic-gradient(#1d62f0 80%, #eee 0);
+    font-size: 28px;
+}

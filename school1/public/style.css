@@ -13,8 +13,6 @@
 @import url(css/bootstrap-touch-slider.css);
 @import url(css/flaticon.css);
 @import url(css/timeline.min.css);
-@import url(css/prettyPhoto.css);
-@import url(css/owl.carousel.css);
 @import url(css/font-awesome.min.css);
 
 /*------------------------------------------------------------------
@@ -3192,6 +3190,8 @@ span.m_1 {
 	right: 0px;
 	top: 0px;
 	margin: 0;
+	background: transparent;
+	border: 0;
 }
 
 .small-map {

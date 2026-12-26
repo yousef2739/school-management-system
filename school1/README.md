@@ -7,6 +7,26 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## School management system setup
+
+The application uses Laravel 13, PHP 8.5, Composer 2.11, and Node.js 24.24 or later in the 24.x LTS line. The checked-in lockfiles pin PHP and frontend dependencies. Enable PDO SQLite for the regression suite and PDO MySQL for MySQL or MariaDB installations. The integrity migrations use generated columns and unique indexes.
+
+For a new local SQLite installation, copy `.env.example` to `.env` and run these commands from `school1/`.
+
+```sh
+composer install
+php artisan key:generate
+php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
+php artisan migrate
+npm ci
+npm run build
+php artisan test --fail-on-deprecation
+```
+
+Provision the administrator and school reference data before creating accounts through the admin portal. For an existing installation, back up the database and run `php artisan school:check-integrity` on a restored copy before applying integrity migrations. Retain the existing application key on upgrades.
+
+Deploy the generated `public/build` directory with the application. Run `composer audit --locked` and `npm audit` to check the resolved dependencies.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
