@@ -9,8 +9,8 @@ use App\Models\Subject;
 use App\Models\SubjectTeacherClasse;
 use App\Models\Term;
 use App\Models\User;
+use App\Support\AcademicWrite;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TeacherPageController extends Controller
@@ -39,7 +39,7 @@ class TeacherPageController extends Controller
         return view('teacher.classe', [
             'classe' => $classe,
             'subject' => $subject,
-            'students' => $classe->students()->where('role', 'student')->get(),
+            'students' => $classe->students,
             'term' => $term,
             'gradeStudents' => $gradeStudents,
         ]);
@@ -55,7 +55,12 @@ class TeacherPageController extends Controller
             'termID' => ['required', 'integer'],
         ]);
 
-        DB::transaction(function () use ($student, $classe, $subject, $teacher, $fields) {
+        AcademicWrite::transaction(function () use ($student, $classe, $subject, $teacher, $fields) {
+            abort_unless(
+                User::whereKey($teacher->getKey())->where('role', 'teacher')->sharedLock()->first(),
+                403,
+            );
+
             // Lock the enrolled student so grade submissions for that student are serialized.
             $enrolledStudent = User::whereKey($student->getKey())
                 ->where('role', 'student')
@@ -87,7 +92,7 @@ class TeacherPageController extends Controller
                 'userID' => $teacher->getKey(),
                 'role' => 'teacher',
             ]);
-        }, 3);
+        });
 
         return to_route('teacher');
     }

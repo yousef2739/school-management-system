@@ -58,6 +58,19 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    public function removePreservingGrades(): void
+    {
+        if (GradeUserClasseSubjectTerm::where('userID', $this->getKey())->exists()) {
+            $this->role = 'archived';
+            $this->setRememberToken(null);
+            $this->save();
+
+            return;
+        }
+
+        $this->delete();
+    }
+
     public function gender(){
         return $this->belongsTo(Gender::class , "genderID");
     }

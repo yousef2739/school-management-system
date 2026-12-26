@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\CertificateDepartment;
-use App\Models\Grade;
 use App\Models\GradeUserClasseSubjectTerm;
+use App\Models\Subject;
+use App\Models\Term;
 use Illuminate\Http\Request;
 
 class StudentPageController extends Controller
@@ -14,14 +15,21 @@ class StudentPageController extends Controller
         $student = $request->user();
         $classe = $student->classe;
         $certificateDepartment = $classe ? CertificateDepartment::find($classe->certificateDepartmentID) : null;
-        $subjects = $certificateDepartment?->subjects ?? collect();
-        $gradeRelations = GradeUserClasseSubjectTerm::where('userID', $student->getKey())
-            ->where('role', 'student')->get();
-        $gradeSubjectTerms = [];
-        foreach($gradeRelations as $gradeRelation){
-            $grade = Grade::where("gradeID" , $gradeRelation->gradeID)->get();
-            $gradeSubjectTerms[] = [$grade[0]->grade , $gradeRelation->subjectID , $gradeRelation->termID];
-        }
-        return view("student.index" , ["subjects" => $subjects , "student" => $student , "gradeSubjectTerms" => $gradeSubjectTerms]);
+        $gradeLinks = GradeUserClasseSubjectTerm::query()
+            ->join('grades', 'grades.gradeID', '=', 'grade_user_classe_subject_terms.gradeID')
+            ->where('userID', $student->getKey())
+            ->where('role', 'student')
+            ->orderBy('gradeUserClasseSubjectTermID')
+            ->get(['subjectID', 'termID', 'grades.grade']);
+        $historicalSubjects = Subject::whereKey($gradeLinks->pluck('subjectID')->unique()->values()->all())->get();
+        $subjects = ($certificateDepartment?->subjects ?? collect())
+            ->concat($historicalSubjects)->unique('subjectID');
+
+        return view('student.index', [
+            'student' => $student,
+            'subjects' => $subjects,
+            'terms' => Term::orderBy('termID')->get(),
+            'grades' => $gradeLinks->groupBy(['subjectID', 'termID']),
+        ]);
     }
 }

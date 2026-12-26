@@ -16,37 +16,19 @@
     <table class="table table-striped">
         <tr>
             <th>Subject</th>
-            <th>Semester One</th>
-            <th>Semester Two</th>
-            <th>Semester Three</th>
+            @foreach ($terms as $term)
+                <th>{{ $term->termName }}</th>
+            @endforeach
         </tr>
         @forelse ($subjects as $subject)
             <tr>
-                <td>{{$subject->subjectName}}</td>
-                <td>
-                    @foreach ($gradeSubjectTerms as $gradeSubjectTerm)
-                        @if ($subject->subjectID === $gradeSubjectTerm[1] && $gradeSubjectTerm[2] === 1)
-                            {{$gradeSubjectTerm[0]}}
-                        @endif
-                    @endforeach
-                </td>
-                <td>
-                    @foreach ($gradeSubjectTerms as $gradeSubjectTerm)
-                        @if ($subject->subjectID === $gradeSubjectTerm[1] && $gradeSubjectTerm[2] === 2)
-                            {{$gradeSubjectTerm[0]}}
-                        @endif
-                    @endforeach
-                </td>
-                <td>
-                    @foreach ($gradeSubjectTerms as $gradeSubjectTerm)
-                        @if ($subject->subjectID === $gradeSubjectTerm[1] && $gradeSubjectTerm[2] === 3)
-                            {{$gradeSubjectTerm[0]}}
-                        @endif
-                    @endforeach
-                </td>
+                <td>{{ $subject->subjectName }}</td>
+                @foreach ($terms as $term)
+                    <td>{{ $grades->get($subject->getKey())?->get($term->getKey())?->pluck('grade')->implode(', ') }}</td>
+                @endforeach
             </tr>
         @empty
-            <tr><td colspan="4">No subjects are available for your current enrollment.</td></tr>
+            <tr><td colspan="{{ $terms->count() + 1 }}">No subjects are available for your current enrollment.</td></tr>
         @endforelse
     </table>
 </body>
