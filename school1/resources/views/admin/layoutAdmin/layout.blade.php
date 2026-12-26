@@ -46,7 +46,12 @@
 									<div class="dropdown-divider"></div>
 									<a class="dropdown-item" href="#"><i class="ti-settings"></i> Account Setting</a>
 									<div class="dropdown-divider"></div>
-									<a class="dropdown-item" href="#"><i class="fa fa-power-off"></i> Logout</a>
+									<li>
+										<form action="{{ route('logout') }}" method="POST">
+											@csrf
+											<button class="dropdown-item" type="submit"><i class="fa fa-power-off"></i> Logout</button>
+										</form>
+									</li>
 								</ul>
 								<!-- /.dropdown-user -->
 							</li>

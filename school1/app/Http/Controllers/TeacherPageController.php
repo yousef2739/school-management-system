@@ -2,80 +2,106 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Term;
-use App\Models\User;
-use App\Models\Grade;
 use App\Models\Classe;
+use App\Models\Grade;
 use App\Models\GradeUserClasseSubjectTerm;
 use App\Models\Subject;
 use App\Models\SubjectTeacherClasse;
+use App\Models\Term;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class TeacherPageController extends Controller
 {
-    public function teacher(){
-        $teacher = Auth::user();
-        $classes = $teacher->classes ; 
-        // return $classes ;
-        return view("teacher.index" , ["classes" => $classes]);
+    public function teacher(Request $request)
+    {
+        return view('teacher.index', ['classes' => $request->user()->classes]);
     }
 
-    public function classe(Classe $classe , Subject $subject){
-        $teacher = Auth::user();
-        $continue = SubjectTeacherClasse::where("userID" , $teacher->userID)->where("classeID" , $classe->classeID)->where("subjectID" , $subject->subjectID)->get();
-        if(count($continue) == 0){
-            return "error" ;
-        }
-        $gradeRelations = GradeUserClasseSubjectTerm::where("classeID" , $classe->classeID)->where("subjectID" , $subject->subjectID)->get();
-        // return $gradeRelations ;
-        $terms = Term::where("active" , "yes")->get();
-        $gradeStudent = [];
-        foreach($gradeRelations as $gradeRelation){
-            if($gradeRelation->role === "student"){
-                $grade = Grade::where("gradeID" , $gradeRelation->gradeID)->get();
-                $gradeStudent[] = [$grade[0]->grade , $gradeRelation->userID , $gradeRelation->termID];
-            }
-        }
-        $students = $classe->students ;
-        // return $students ;
-        // $terms = Term::where("active" , "yes")->get();
+    public function classe(Request $request, Classe $classe, Subject $subject)
+    {
+        $this->authorizeClassSubject($request->user(), $classe, $subject);
 
-        return view("teacher.classe" , ["classe" => $classe , "subject" => $subject , "students" => $students , "terms" => $terms , "gradeStudents" => $gradeStudent]);
+        $term = Term::where('active', 'yes')->orderBy('termID')->first();
+        $gradeStudents = $term
+            ? GradeUserClasseSubjectTerm::query()
+                ->join('grades', 'grades.gradeID', '=', 'grade_user_classe_subject_terms.gradeID')
+                ->where([
+                    'classeID' => $classe->getKey(),
+                    'subjectID' => $subject->getKey(),
+                    'termID' => $term->getKey(),
+                    'role' => 'student',
+                ])->pluck('grades.grade', 'userID')
+            : collect();
+
+        return view('teacher.classe', [
+            'classe' => $classe,
+            'subject' => $subject,
+            'students' => $classe->students()->where('role', 'student')->get(),
+            'term' => $term,
+            'gradeStudents' => $gradeStudents,
+        ]);
     }
 
-    public function addGrade(Request $request , User $student , Classe $classe , Subject $subject){
+    public function addGrade(Request $request, User $student, Classe $classe, Subject $subject)
+    {
+        $teacher = $request->user();
+        $this->authorizeClassSubject($teacher, $classe, $subject);
+
         $fields = $request->validate([
-            "grade" => ["required" , "numeric" , "max:100"],
-            "termID" => ["required" , "integer" , "exists:terms,termID"]
+            'grade' => ['required', 'integer', 'between:0,100'],
+            'termID' => ['required', 'integer'],
         ]);
 
-        $continue = GradeUserClasseSubjectTerm::where("userID" , $student->userID)->where("classeID" , $classe->classeID)->where("subjectID" , $subject->subjectID)->where("termID" , $fields["termID"])->get();
-        if(count($continue) == 0){
-        $grade = Grade::create([
-            "grade" => $fields["grade"]
-        ]);  
-        
-        GradeUserClasseSubjectTerm::create([
-            "gradeID" => $grade->gradeID ,
-            "userID" => $student->userID ,
-            "classeID" => $classe->classeID ,
-            "subjectID" => $subject->subjectID ,
-            "termID" => $fields["termID"]
-        ]);
-        $teacher = Auth::user();
-        GradeUserClasseSubjectTerm::create([
-            "gradeID" => $grade->gradeID ,
-            "userID" => $teacher->userID ,
-            "classeID" => $classe->classeID ,
-            "subjectID" => $subject->subjectID ,
-            "termID" => $fields["termID"],
-            "role" => "teacher"
-        ]);
+        DB::transaction(function () use ($student, $classe, $subject, $teacher, $fields) {
+            // Lock the enrolled student so grade submissions for that student are serialized.
+            $enrolledStudent = User::whereKey($student->getKey())
+                ->where('role', 'student')
+                ->where('classeID', $classe->getKey())
+                ->lockForUpdate()
+                ->first();
+            abort_unless($enrolledStudent, 403);
 
-        return redirect("/teacher");
-    }else{
-        return "error" ;
+            $term = Term::whereKey($fields['termID'])->where('active', 'yes')->sharedLock()->first();
+            if (! $term) {
+                throw ValidationException::withMessages(['termID' => 'Select an active academic term.']);
+            }
+
+            $context = [
+                'classeID' => $classe->getKey(),
+                'subjectID' => $subject->getKey(),
+                'termID' => $term->getKey(),
+            ];
+
+            $studentLink = $context + ['userID' => $enrolledStudent->getKey(), 'role' => 'student'];
+            if (GradeUserClasseSubjectTerm::where($studentLink)->exists()) {
+                throw ValidationException::withMessages(['grade' => 'A grade already exists for this student, subject, and term.']);
+            }
+
+            $grade = Grade::create(['grade' => $fields['grade']]);
+            GradeUserClasseSubjectTerm::create($studentLink + ['gradeID' => $grade->getKey()]);
+            GradeUserClasseSubjectTerm::create($context + [
+                'gradeID' => $grade->getKey(),
+                'userID' => $teacher->getKey(),
+                'role' => 'teacher',
+            ]);
+        }, 3);
+
+        return to_route('teacher');
     }
+
+    private function authorizeClassSubject(User $teacher, Classe $classe, Subject $subject): void
+    {
+        $assigned = SubjectTeacherClasse::where([
+            'userID' => $teacher->getKey(),
+            'classeID' => $classe->getKey(),
+            'subjectID' => $subject->getKey(),
+        ])->exists();
+        abort_unless($assigned, 403);
+
+        $eligible = $subject->certificateDepartments()->whereKey($classe->certificateDepartmentID)->exists();
+        abort_unless($eligible, 403);
     }
 }

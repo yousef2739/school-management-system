@@ -627,49 +627,49 @@ a img.aligncenter {
 	color: #ffffff;
 }
 
-.navbar-right li a{
+.navbar-right li :is(a, button){
 	position: relative;
 	font-size: 18px;
 	display: inline-block;
 }
-.navbar-right li a,
-.navbar-right li a.hover-btn-new::after {
+.navbar-right li :is(a, button),
+.navbar-right li :is(a, button).hover-btn-new::after {
 	-webkit-transition: all 0.3s;
 	-moz-transition: all 0.3s;
 	-o-transition: all 0.3s;
 	transition: all 0.3s;
 }
 
-.navbar-right li a.hover-btn-new::before,
-.navbar-right li a.hover-btn-new::after {
+.navbar-right li :is(a, button).hover-btn-new::before,
+.navbar-right li :is(a, button).hover-btn-new::after {
   background: #eea412;
   content: '';
   position: absolute;
   z-index: 1;
 }
 
-.navbar-right li a.hover-btn-new:hover span {
+.navbar-right li :is(a, button).hover-btn-new:hover span {
   color: #ffffff;
 }
-.navbar-right li a.hover-btn-new::before {
+.navbar-right li :is(a, button).hover-btn-new::before {
   height: 100%;
   left: 0;
   top: 0;
   width: 100%;
 }
-.navbar-right li a.hover-btn-new::after {
+.navbar-right li :is(a, button).hover-btn-new::after {
   background: #ffffff !important;
   height: 100%;
   left: 0;
   top: 0;
   width: 100%;
 }
-.navbar-right li a.hover-btn-new span{
+.navbar-right li :is(a, button).hover-btn-new span{
 	position: relative;
 	z-index: 2;
 	color: #333333;
 }
-.navbar-right li a.hover-btn-new:hover:after {
+.navbar-right li :is(a, button).hover-btn-new:hover::after {
   height: 0;
   left: 50%;
   top: 50%;

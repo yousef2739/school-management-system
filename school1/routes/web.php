@@ -1,47 +1,31 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\StudentController;
-use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\StudentPageController;
+use App\Http\Controllers\TeacherController;
 use App\Http\Controllers\TeacherPageController;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name("login");
+Route::view('/', 'welcome')->name('login');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.store');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
-Route::post("/login" , [AuthController::class , 'login']);
-Route::get("/logout" , [AuthController::class , "logout"]);
-
-Route::get("/dachboard" , function(){
-    return view("admin.dachboard");
-})->middleware(["auth" , "isAdmin"]);
-
-Route::resource("/students" , StudentController::class)->middleware(["auth" , "isAdmin"]);
-
-Route::resource("/teachers" , TeacherController::class)->middleware(["auth" , "isAdmin"]);
-
-Route::get('/classes' , [StudentController::class , "classe"])->middleware(["auth" , "isAdmin"]);
-Route::post('/classes' , [StudentController::class , "editClasse"])->middleware(["auth" , "isAdmin"]);
-Route::get("/terms" , [StudentController::class , 'terms'])->middleware(["auth" , "isAdmin"]);
-Route::post("/terms" , [StudentController::class , 'editTerm'])->middleware(["auth" , "isAdmin"]);
-
-
-Route::get('/teacher' , [TeacherPageController::class , "teacher"])->name("teacher")->middleware("auth");
-Route::get('/classe/{classe}/{subject}' , [TeacherPageController::class , "classe"])->middleware("auth");
-Route::post("/addGrade/{user}/{classeID}/{subjectID}" , [TeacherPageController::class , 'addGrade'])->middleware("auth");
-
-Route::get('/image' , function(){
-    return view("image");
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::view('/dachboard', 'admin.dachboard')->name('admin.dashboard');
+    Route::resource('students', StudentController::class);
+    Route::resource('teachers', TeacherController::class);
+    Route::get('/classes', [StudentController::class, 'classe']);
+    Route::post('/classes', [StudentController::class, 'editClasse']);
+    Route::get('/terms', [StudentController::class, 'terms']);
+    Route::post('/terms', [StudentController::class, 'editTerm']);
 });
-Route::post('/image' , [AuthController::class , 'image']);
-Route::get("/studentPage" , [StudentPageController::class , "index"])->middleware("auth");
 
-// Route::get('/email/verify', [AuthController::class , 'verifyNotice'])->middleware('auth')->name('verification.notice');
+Route::middleware(['auth', 'role:teacher'])->group(function () {
+    Route::get('/teacher', [TeacherPageController::class, 'teacher'])->name('teacher');
+    Route::get('/classe/{classe}/{subject}', [TeacherPageController::class, 'classe']);
+    Route::post('/addGrade/{student}/{classe}/{subject}', [TeacherPageController::class, 'addGrade'])->name('grades.store');
+});
 
- 
-// Route::get('/email/verify/{id}/{hash}', [AuthController::class , 'verifyEmail'] )->middleware(['auth', 'signed'])->name('verification.verify');
-
- 
-// Route::post('/email/verification-notification', [AuthController::class , "resendEmail"])->middleware(['auth', 'throttle:6,1'])->name('verification.send');
+Route::get('/studentPage', [StudentPageController::class, 'index'])
+    ->middleware(['auth', 'role:student'])->name('student.portal');

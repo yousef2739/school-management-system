@@ -103,8 +103,9 @@ class StudentController extends Controller
      */
     public function destroy(User $student)
     {
+        abort_unless($student->role === 'student', 404);
+
         $student->delete();
-        // return to_route('students.index')->with("delete" , "Delete Successfuly");
         return response()->json(["delete"]);
     }
 

@@ -10,6 +10,15 @@
 <body>
     <h1 class="text-center">Classe : {{$classe->roomNbr}}</h1>
     <h3 class="text-center">Subject : {{$subject->subjectName}}</h3>
+    @if (! $term)
+        <p class="text-center">Grade entry is unavailable until an academic term is active.</p>
+    @endif
+    @error('grade')
+        <p class="text-danger" role="alert">{{ $message }}</p>
+    @enderror
+    @error('termID')
+        <p class="text-danger" role="alert">{{ $message }}</p>
+    @enderror
     <table class="table table-striped">
         <tr>
             <th>Name</th>
@@ -17,31 +26,30 @@
             <th>Term</th>
             <th>Submit</th>
         </tr>
-        @error('grade')
-            <span style="color: red">{{$message}}</span>
-        @enderror
         @foreach ($students as $student)
+            @php
+                $grade = $gradeStudents->get($student->getKey());
+                $canSubmit = $term && $grade === null;
+                $formId = 'grade-form-'.$student->getKey();
+            @endphp
             <tr>
                 <td>{{$student->fName}}</td>
-                <form action="/addGrade/{{$student->userID}}/{{$classe->classeID}}/{{$subject->subjectID}}" method="POST">
-                    @csrf
-                    <td><input type="text" 
-                    @foreach ($gradeStudents as $stud)
-                        @if ($student->userID === $stud[1] && $stud[2] === $terms[0]->termID)
-                            value = {{$stud[0]}}
-                            @disabled(true)
-                        @endif
-                    @endforeach    
-                    name="grade" id=""></td>
-                    <td><select name="termID" class="form-select" aria-label="Default select example">
-                        <option value="{{$terms[0]->termID}}">{{$terms[0]->termName}}</option>  
-                    </select></td>
-                    <td><input class="btn btn-warning" @foreach ($gradeStudents as $stud)
-                        @if ($student->userID === $stud[1]  && $stud[2] === $terms[0]->termID)
-                            @disabled(true)
-                        @endif
-                    @endforeach  type="submit" name="" id=""></td>
-                </form>
+                <td>
+                    @if ($canSubmit)
+                        <form id="{{ $formId }}" action="{{ route('grades.store', [$student, $classe, $subject]) }}" method="POST">
+                            @csrf
+                            <input type="number" min="0" max="100" step="1" name="grade" aria-label="Grade for {{ $student->fName }}" required>
+                        </form>
+                    @else
+                        <input type="number" value="{{ $grade }}" aria-label="Grade for {{ $student->fName }}" disabled>
+                    @endif
+                </td>
+                <td>
+                    <select name="termID" form="{{ $formId }}" class="form-select" aria-label="Academic term" @disabled(! $canSubmit)>
+                        <option value="{{ $term?->getKey() }}">{{ $term?->termName ?? 'No active term' }}</option>
+                    </select>
+                </td>
+                <td><button class="btn btn-warning" form="{{ $formId }}" type="submit" @disabled(! $canSubmit)>Submit</button></td>
             </tr>
         @endforeach
     </table>

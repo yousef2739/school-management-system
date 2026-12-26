@@ -182,6 +182,8 @@ class TeacherController extends Controller
      */
     public function destroy(User $teacher)
     {
+        abort_unless($teacher->role === 'teacher', 404);
+
         $teacher->delete();
         return to_route('teachers.index')->with("delete" , "Delete Successfuly");
 

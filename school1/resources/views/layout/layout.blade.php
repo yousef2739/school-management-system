@@ -56,18 +56,18 @@
 				<!-- Tab panes -->
 				<div class="tab-content">
 					<div class="tab-pane active" id="Login">
-						<form action="/login" method="POST" role="form" class="form-horizontal">
+						<form action="{{ route('login.store') }}" method="POST" role="form" class="form-horizontal">
 							@csrf
                             <div class="form-group">
-                                @error('email')
+                                @error('email', 'login')
                                     <p style="color:red">{{$message}}</p>
                                 @enderror
 								<div class="col-sm-12">
-									<input value="{{old('email')}}" class="form-control" name="email" id="email1" placeholder="Email" type="email">
+									<input value="{{ is_string(old('email')) ? old('email') : '' }}" class="form-control" name="email" id="email1" placeholder="Email" type="email">
 								</div>
 							</div>
 							<div class="form-group">
-                                @error('password')
+                                @error('password', 'login')
                                     <p style="color:red">{{$message}}</p>
                                 @enderror
 								<div class="col-sm-12">
@@ -143,7 +143,12 @@
                     </ul>
                     @else 
                     <ul class="nav navbar-nav navbar-right">
-                        <li><a class="hover-btn-new log orange" href="/logout" ><span>Logout</span></a></li>
+                        <li>
+                            <form action="{{ route('logout') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="hover-btn-new log orange border-0"><span>Logout</span></button>
+                            </form>
+                        </li>
                     </ul>
                     @endguest
 					
@@ -253,6 +258,9 @@
 
     <!-- ALL JS FILES -->
     <script src="js/all.js"></script>
+    @if ($errors->login->any())
+        <script>jQuery(function ($) { $('#login').modal('show'); });</script>
+    @endif
     <!-- ALL PLUGINS -->
     <script src="js/custom.js"></script>
 	<script src="js/timeline.min.js"></script>
