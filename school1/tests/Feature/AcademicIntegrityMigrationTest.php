@@ -24,7 +24,11 @@ class AcademicIntegrityMigrationTest extends TestCase
         $this->assertStringContainsString('Classes with a stale enrollment count', Artisan::output());
         $this->assertDatabaseHas('classes', ['classeID' => $fixture['class'], 'nbrStud' => 8]);
 
-        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $phaseTwo = array_values(array_filter(
+            glob(database_path('migrations/*.php')),
+            fn (string $path) => preg_match('/^2026_12_26_00000[1-3]_/', basename($path)),
+        ));
+        $this->assertSame(0, Artisan::call('migrate', ['--path' => $phaseTwo, '--realpath' => true, '--force' => true]));
 
         $this->assertDatabaseHas('classes', ['classeID' => $fixture['class'], 'nbrStud' => 1]);
         $this->assertDatabaseHas('users', ['userID' => $fixture['student'], 'image' => 'fixture.png']);

@@ -7,7 +7,9 @@ use App\Models\Classe;
 use App\Models\Gender;
 use App\Models\Nationalitie;
 use App\Models\Term;
+use App\Support\AcademicCalendar;
 use App\Support\AcademicWrite;
+use App\Support\StudentMembership;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -29,9 +31,13 @@ class StudentController extends Controller
     {
         $genders = Gender::all();
         $nationalities = Nationalitie::all();
-        $classes = Classe::withCount('students')->get()
+        $yearId = AcademicCalendar::activeYearId();
+        $count = $yearId === null ? 'students' : [
+            'enrollments as students_count' => fn ($query) => $query->where('academicYearID', $yearId)->where('is_current', true),
+        ];
+        $classes = Classe::withCount($count)->get()
             ->filter(fn (Classe $classe) => $classe->students_count < $classe->maxNbrStud);
-        return view("admin.student.create" , ["genders" => $genders , "nationalities" => $nationalities , "classes" => $classes]);
+        return view('admin.student.create', compact('genders', 'nationalities', 'classes', 'yearId'));
     }
 
     /**
@@ -52,12 +58,20 @@ class StudentController extends Controller
             'genderID' => ['required', 'integer', 'exists:genders,genderID'],
             'nationalityID' => ['required', 'integer', 'exists:nationalities,nationalityID'],
             'classeID' => ['required', 'integer', 'exists:classes,classeID'],
+            'academicYearID' => ['nullable', 'integer'],
         ]);
 
         $created = AcademicWrite::transaction(function () use ($fields) {
+            $yearId = AcademicCalendar::lock();
+            $expectedYearId = isset($fields['academicYearID']) ? (int) $fields['academicYearID'] : null;
+            if ($yearId !== $expectedYearId) {
+                throw ValidationException::withMessages(['classeID' => 'The active year changed. Reload before enrolling the student.']);
+            }
+            unset($fields['academicYearID']);
+
             // Every enrollment mutation locks the class before reading its membership.
             $classe = Classe::whereKey($fields['classeID'])->lockForUpdate()->firstOrFail();
-            $enrolled = $classe->students()->count();
+            $enrolled = StudentMembership::members($classe, $yearId)->count();
 
             if ($enrolled >= $classe->maxNbrStud) {
                 $classe->update(['nbrStud' => $enrolled]);
@@ -65,7 +79,8 @@ class StudentController extends Controller
                 return false;
             }
 
-            User::create($fields + ['role' => 'student']);
+            $student = User::create($fields + ['role' => 'student']);
+            StudentMembership::start($student, $classe, $yearId);
             $classe->update(['nbrStud' => $enrolled + 1]);
 
             return true;
@@ -114,14 +129,15 @@ class StudentController extends Controller
         abort_unless($student->role === 'student', 404);
 
         AcademicWrite::transaction(function () use ($student) {
-            $classe = $student->classeID
-                ? Classe::whereKey($student->classeID)->lockForUpdate()->firstOrFail()
-                : null;
+            $yearId = AcademicCalendar::lock();
             $studentToDelete = User::whereKey($student->getKey())->where('role', 'student')->lockForUpdate()->firstOrFail();
-            abort_unless($studentToDelete->classeID === $student->classeID, 409);
+            $enrollment = $studentToDelete->enrollments()->where('is_current', true)->lockForUpdate()->first();
+            $classId = $enrollment?->classeID ?? $studentToDelete->classeID;
+            $classe = $classId ? Classe::whereKey($classId)->lockForUpdate()->firstOrFail() : null;
 
-            $studentToDelete->removePreservingGrades();
-            $classe?->update(['nbrStud' => $classe->students()->count()]);
+            $enrollment?->update(['is_current' => false, 'ended_at' => now()]);
+            $studentToDelete->removePreservingAcademicHistory();
+            $classe?->update(['nbrStud' => StudentMembership::members($classe, $yearId)->count()]);
         });
 
         return response()->json(['delete']);
@@ -129,6 +145,10 @@ class StudentController extends Controller
 
     public function classe()
     {
+        if (AcademicCalendar::activeYearId() !== null) {
+            return to_route('academic.years.index');
+        }
+
         return view('admin.classe');
     }
 
@@ -139,6 +159,10 @@ class StudentController extends Controller
         ]);
 
         AcademicWrite::transaction(function () use ($fields) {
+            if (AcademicCalendar::lock(exclusive: true) !== null) {
+                throw ValidationException::withMessages(['schoolarYear' => 'Use Academic Years to activate the next year.']);
+            }
+
             $classes = Classe::query()->orderBy('classeID')->lockForUpdate()->get();
             $counts = User::where('role', 'student')->whereNotNull('classeID')
                 ->selectRaw('classeID, COUNT(*) AS enrollment')->groupBy('classeID')->pluck('enrollment', 'classeID');
@@ -156,7 +180,12 @@ class StudentController extends Controller
 
     public function terms()
     {
-        return view('admin.terms', ['terms' => Term::all()]);
+        $yearId = AcademicCalendar::activeYearId();
+
+        return view('admin.terms', [
+            'terms' => AcademicCalendar::termsFor($yearId)->orderBy('termID')->get(),
+            'yearId' => $yearId,
+        ]);
     }
 
     public function editTerm(Request $request)
@@ -166,11 +195,10 @@ class StudentController extends Controller
         ]);
 
         AcademicWrite::transaction(function () use ($fields) {
-            // Lock in a stable order so admins switching different terms serialize.
-            $terms = Term::query()->orderBy('termID')->lockForUpdate()->get();
-            $selected = $terms->find($fields['termID']);
+            $yearId = AcademicCalendar::lock(exclusive: true);
+            $selected = AcademicCalendar::termsFor($yearId)->whereKey($fields['termID'])->lockForUpdate()->first();
             if (! $selected) {
-                throw ValidationException::withMessages(['termID' => 'Select an existing academic term.']);
+                throw ValidationException::withMessages(['termID' => 'Select a term from the current academic calendar.']);
             }
 
             Term::where('active', 'yes')->whereKeyNot($selected->getKey())->update(['active' => 'no']);

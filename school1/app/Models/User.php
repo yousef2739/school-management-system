@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -58,9 +59,14 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    public function removePreservingGrades(): void
+    public function enrollments(): HasMany
     {
-        if (GradeUserClasseSubjectTerm::where('userID', $this->getKey())->exists()) {
+        return $this->hasMany(StudentEnrollment::class, 'userID');
+    }
+
+    public function removePreservingAcademicHistory(): void
+    {
+        if ($this->enrollments()->exists() || GradeUserClasseSubjectTerm::where('userID', $this->getKey())->exists()) {
             $this->role = 'archived';
             $this->setRememberToken(null);
             $this->save();

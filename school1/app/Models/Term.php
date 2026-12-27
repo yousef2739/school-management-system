@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Term extends Model
 {
@@ -13,4 +14,9 @@ class Term extends Model
         "termName" ,
         "active"
     ];
+
+    public function yearAssignment(): HasOne
+    {
+        return $this->hasOne(AcademicYearTerm::class, 'termID');
+    }
 }

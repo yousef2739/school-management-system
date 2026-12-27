@@ -7,10 +7,12 @@ use App\Models\Grade;
 use App\Models\GradeUserClasseSubjectTerm;
 use App\Models\Subject;
 use App\Models\SubjectTeacherClasse;
-use App\Models\Term;
 use App\Models\User;
+use App\Support\AcademicCalendar;
 use App\Support\AcademicWrite;
+use App\Support\StudentMembership;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TeacherPageController extends Controller
@@ -24,7 +26,8 @@ class TeacherPageController extends Controller
     {
         $this->authorizeClassSubject($request->user(), $classe, $subject);
 
-        $term = Term::where('active', 'yes')->orderBy('termID')->first();
+        $yearId = AcademicCalendar::activeYearId();
+        $term = AcademicCalendar::termsFor($yearId)->where('active', 'yes')->first();
         $gradeStudents = $term
             ? GradeUserClasseSubjectTerm::query()
                 ->join('grades', 'grades.gradeID', '=', 'grade_user_classe_subject_terms.gradeID')
@@ -39,7 +42,7 @@ class TeacherPageController extends Controller
         return view('teacher.classe', [
             'classe' => $classe,
             'subject' => $subject,
-            'students' => $classe->students,
+            'students' => StudentMembership::members($classe, $yearId)->get(),
             'term' => $term,
             'gradeStudents' => $gradeStudents,
         ]);
@@ -56,20 +59,19 @@ class TeacherPageController extends Controller
         ]);
 
         AcademicWrite::transaction(function () use ($student, $classe, $subject, $teacher, $fields) {
+            $yearId = AcademicCalendar::lock();
             abort_unless(
                 User::whereKey($teacher->getKey())->where('role', 'teacher')->sharedLock()->first(),
                 403,
             );
 
-            // Lock the enrolled student so grade submissions for that student are serialized.
-            $enrolledStudent = User::whereKey($student->getKey())
-                ->where('role', 'student')
-                ->where('classeID', $classe->getKey())
-                ->lockForUpdate()
-                ->first();
+            $enrolledStudent = User::whereKey($student->getKey())->where('role', 'student')->lockForUpdate()->first();
             abort_unless($enrolledStudent, 403);
+            $enrollment = $enrolledStudent->enrollments()->where('is_current', true)
+                ->where('academicYearID', $yearId)->where('classeID', $classe->getKey())->lockForUpdate()->first();
+            abort_unless($yearId === null ? (int) $enrolledStudent->classeID === $classe->getKey() : $enrollment !== null, 403);
 
-            $term = Term::whereKey($fields['termID'])->where('active', 'yes')->sharedLock()->first();
+            $term = AcademicCalendar::termsFor($yearId)->whereKey($fields['termID'])->where('active', 'yes')->sharedLock()->first();
             if (! $term) {
                 throw ValidationException::withMessages(['termID' => 'Select an active academic term.']);
             }
@@ -92,6 +94,12 @@ class TeacherPageController extends Controller
                 'userID' => $teacher->getKey(),
                 'role' => 'teacher',
             ]);
+            if ($enrollment) {
+                DB::table('grade_enrollments')->insert([
+                    'gradeID' => $grade->getKey(),
+                    'enrollmentID' => $enrollment->getKey(),
+                ]);
+            }
         });
 
         return to_route('teacher');

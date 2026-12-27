@@ -140,7 +140,7 @@ class TeacherController extends Controller
 
         AcademicWrite::transaction(function () use ($teacher) {
             $teacherToDelete = User::whereKey($teacher->getKey())->where('role', 'teacher')->lockForUpdate()->firstOrFail();
-            $teacherToDelete->removePreservingGrades();
+            $teacherToDelete->removePreservingAcademicHistory();
         });
         return to_route('teachers.index')->with("delete" , "Delete Successfuly");
 

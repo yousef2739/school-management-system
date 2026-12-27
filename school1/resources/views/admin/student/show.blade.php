@@ -10,6 +10,7 @@
 </head>
 <body>
    <h1 class="text-center">Student</h1>
+   <p class="text-center"><a href="{{ route('academic.enrollments.show', $student) }}">Enrollment history</a></p>
    <table class="table table-striped">
         <tr>
             <th>First Name</th>

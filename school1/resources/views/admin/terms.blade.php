@@ -1,22 +1,27 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
-    @vite('resources/css/bootstrap.css')
-</head>
-<body>
+@extends('admin.academic.layout')
+@section('title', 'Terms')
+
+@section('content')
     <h1>Terms</h1>
-    <form action="/terms" method="POST">
-        @csrf
-        <select name="termID" class="form-select" aria-label="Default select example">
-            @foreach ($terms as $term)
-                <option value="{{$term->termID}}">{{$term->termName}}</option>
-            @endforeach
-            <input type="submit" name="" id="">
-        </select>
-    </form>
-</body>
-</html>
+    @if ($yearId !== null)
+        <p><a href="{{ route('academic.years.show', $yearId) }}">Manage terms for the active year</a></p>
+    @endif
+    @if ($terms->isNotEmpty())
+        <form action="{{ url('/terms') }}" method="POST" class="row g-3 align-items-end">
+            @csrf
+            <div class="col-md-5">
+                <label for="active-term" class="form-label">Academic term</label>
+                <select id="active-term" name="termID" class="form-select" required>
+                    @foreach ($terms as $term)
+                        <option value="{{ $term->getKey() }}" @selected($term->active === 'yes')>
+                            {{ $term->termName }}{{ $term->active === 'yes' ? ' (active)' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-3"><button class="btn btn-primary" type="submit">Activate term</button></div>
+        </form>
+    @else
+        <p>No terms are available in the current academic calendar.</p>
+    @endif
+@endsection

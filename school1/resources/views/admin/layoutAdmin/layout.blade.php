@@ -126,6 +126,12 @@
 							</a>
 						</li>
 						<li class="nav-item">
+							<a href="{{ route('academic.years.index') }}">
+								<i class="la la-calendar"></i>
+								<p>Academic Years</p>
+							</a>
+						</li>
+						<li class="nav-item">
 							<a href="/terms">
 								<i class="la la-bell"></i>
 								<p>Terms</p>

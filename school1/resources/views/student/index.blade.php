@@ -17,7 +17,12 @@
         <tr>
             <th>Subject</th>
             @foreach ($terms as $term)
-                <th>{{ $term->termName }}</th>
+                <th>
+                    {{ $term->termName }}
+                    @if ($term->yearAssignment)
+                        <small class="d-block">{{ $term->yearAssignment->year->name }}</small>
+                    @endif
+                </th>
             @endforeach
         </tr>
         @forelse ($subjects as $subject)
