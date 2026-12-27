@@ -119,7 +119,7 @@
 							</a>
 						</li>
 						<li class="nav-item">
-							<a href="/classes">
+							<a href="{{ route('classes.index') }}">
 								<i class="la la-th"></i>
 								<p>Classes</p>
 								<span class="badge badge-count">6</span>

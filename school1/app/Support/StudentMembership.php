@@ -30,9 +30,9 @@ class StudentMembership
         ]);
     }
 
-    public static function transfer(User $student, int $classId, int $expectedYearId): void
+    public static function transfer(User $student, int $classId, int $expectedYearId, ?int $expectedEnrollment = null): void
     {
-        AcademicWrite::transaction(function () use ($student, $classId, $expectedYearId) {
+        AcademicWrite::transaction(function () use ($student, $classId, $expectedYearId, $expectedEnrollment) {
             $yearId = AcademicCalendar::lock();
             if ($yearId !== $expectedYearId) {
                 throw ValidationException::withMessages(['classeID' => 'The active year changed. Reload the enrollment page and try again.']);
@@ -40,6 +40,9 @@ class StudentMembership
 
             $student = User::whereKey($student->getKey())->where('role', 'student')->lockForUpdate()->firstOrFail();
             $previous = $student->enrollments()->where('is_current', true)->lockForUpdate()->first();
+            if ($expectedEnrollment !== null && ($previous?->getKey() ?? 0) !== $expectedEnrollment) {
+                throw ValidationException::withMessages(['classeID' => 'The enrollment changed. Reload the enrollment page before transferring.']);
+            }
             if ($previous?->academicYearID === $yearId && (int) $previous->classeID === $classId) {
                 return;
             }
@@ -58,6 +61,22 @@ class StudentMembership
             foreach ($classes as $classe) {
                 $classe->update(['nbrStud' => self::members($classe, $yearId)->count()]);
             }
+        });
+    }
+
+    public static function withdraw(User $student, int $expectedYearId, int $expectedEnrollmentId): void
+    {
+        AcademicWrite::transaction(function () use ($student, $expectedYearId, $expectedEnrollmentId) {
+            $yearId = AcademicCalendar::lock();
+            $locked = User::whereKey($student->getKey())->where('role', 'student')->lockForUpdate()->firstOrFail();
+            $enrollment = $locked->enrollments()->where('is_current', true)->where('academicYearID', $yearId)->lockForUpdate()->first();
+            if ($yearId !== $expectedYearId || $enrollment?->getKey() !== $expectedEnrollmentId) {
+                throw ValidationException::withMessages(['classeID' => 'The enrollment changed. Reload before withdrawing the student.']);
+            }
+            $class = Classe::whereKey($enrollment->classeID)->lockForUpdate()->firstOrFail();
+            $enrollment->update(['is_current' => false, 'ended_at' => now()]);
+            $locked->update(['classeID' => null]);
+            $class->update(['nbrStud' => self::members($class, $yearId)->count()]);
         });
     }
 }

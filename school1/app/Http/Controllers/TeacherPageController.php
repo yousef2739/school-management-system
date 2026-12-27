@@ -6,11 +6,11 @@ use App\Models\Classe;
 use App\Models\Grade;
 use App\Models\GradeUserClasseSubjectTerm;
 use App\Models\Subject;
-use App\Models\SubjectTeacherClasse;
 use App\Models\User;
 use App\Support\AcademicCalendar;
 use App\Support\AcademicWrite;
 use App\Support\StudentMembership;
+use App\Support\TeacherAssignments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,15 +19,19 @@ class TeacherPageController extends Controller
 {
     public function teacher(Request $request)
     {
-        return view('teacher.index', ['classes' => $request->user()->classes]);
+        $assignments = TeacherAssignments::forYear(AcademicCalendar::activeYearId())
+            ->where('userID', $request->user()->getKey())->get(['classeID', 'subjectID']);
+        $classes = Classe::whereKey($assignments->pluck('classeID')->all())->get()->keyBy('classeID');
+        $subjects = Subject::whereKey($assignments->pluck('subjectID')->all())->get()->keyBy('subjectID');
+
+        return view('teacher.index', compact('assignments', 'classes', 'subjects'));
     }
 
     public function classe(Request $request, Classe $classe, Subject $subject)
     {
-        $this->authorizeClassSubject($request->user(), $classe, $subject);
-
         $yearId = AcademicCalendar::activeYearId();
-        $term = AcademicCalendar::termsFor($yearId)->where('active', 'yes')->first();
+        $this->authorizeClassSubject($request->user(), $classe, $subject, $yearId);
+        $term = AcademicCalendar::termsFor($yearId)->where('active', 'yes')->whereDoesntHave('closure')->first();
         $gradeStudents = $term
             ? GradeUserClasseSubjectTerm::query()
                 ->join('grades', 'grades.gradeID', '=', 'grade_user_classe_subject_terms.gradeID')
@@ -51,7 +55,7 @@ class TeacherPageController extends Controller
     public function addGrade(Request $request, User $student, Classe $classe, Subject $subject)
     {
         $teacher = $request->user();
-        $this->authorizeClassSubject($teacher, $classe, $subject);
+        $this->authorizeClassSubject($teacher, $classe, $subject, AcademicCalendar::activeYearId());
 
         $fields = $request->validate([
             'grade' => ['required', 'integer', 'between:0,100'],
@@ -64,6 +68,7 @@ class TeacherPageController extends Controller
                 User::whereKey($teacher->getKey())->where('role', 'teacher')->sharedLock()->first(),
                 403,
             );
+            $this->authorizeClassSubject($teacher, $classe, $subject, $yearId);
 
             $enrolledStudent = User::whereKey($student->getKey())->where('role', 'student')->lockForUpdate()->first();
             abort_unless($enrolledStudent, 403);
@@ -71,7 +76,8 @@ class TeacherPageController extends Controller
                 ->where('academicYearID', $yearId)->where('classeID', $classe->getKey())->lockForUpdate()->first();
             abort_unless($yearId === null ? (int) $enrolledStudent->classeID === $classe->getKey() : $enrollment !== null, 403);
 
-            $term = AcademicCalendar::termsFor($yearId)->whereKey($fields['termID'])->where('active', 'yes')->sharedLock()->first();
+            $term = AcademicCalendar::termsFor($yearId)->whereKey($fields['termID'])->where('active', 'yes')
+                ->whereDoesntHave('closure')->sharedLock()->first();
             if (! $term) {
                 throw ValidationException::withMessages(['termID' => 'Select an active academic term.']);
             }
@@ -105,16 +111,15 @@ class TeacherPageController extends Controller
         return to_route('teacher');
     }
 
-    private function authorizeClassSubject(User $teacher, Classe $classe, Subject $subject): void
+    private function authorizeClassSubject(User $teacher, Classe $classe, Subject $subject, ?int $yearId): void
     {
-        $assigned = SubjectTeacherClasse::where([
+        $assigned = TeacherAssignments::forYear($yearId)->where([
             'userID' => $teacher->getKey(),
             'classeID' => $classe->getKey(),
             'subjectID' => $subject->getKey(),
         ])->exists();
         abort_unless($assigned, 403);
 
-        $eligible = $subject->certificateDepartments()->whereKey($classe->certificateDepartmentID)->exists();
-        abort_unless($eligible, 403);
+        abort_unless(TeacherAssignments::eligible($classe, $subject), 403);
     }
 }

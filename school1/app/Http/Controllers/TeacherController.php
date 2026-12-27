@@ -4,24 +4,31 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Classe;
-use App\Models\ClasseTeacher;
+use App\Http\Requests\UpdateSchoolProfile;
 use App\Models\Gender;
 use App\Models\Nationalitie;
 use App\Models\Subject;
-use App\Models\SubjectTeacher;
-use App\Models\SubjectTeacherClasse;
+use App\Support\AcademicCalendar;
 use App\Support\AcademicWrite;
+use App\Support\SchoolAccounts;
+use App\Support\TeacherAssignments;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class TeacherController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $teachers = User::where("role" , "teacher")->paginate(15);
-        return view("admin.teacher.index" , ["teachers" => $teachers]); 
+        $status = $request->validate(['status' => ['nullable', 'in:active,archived,all']])['status'] ?? 'active';
+        $teachers = SchoolAccounts::records('teacher');
+        if ($status !== 'all') {
+            $teachers->where('role', $status === 'active' ? 'teacher' : 'archived');
+        }
+
+        return view('admin.teacher.index', ['teachers' => $teachers->orderBy('lName')->orderBy('userID')->paginate(15)->withQueryString()]);
     }
 
     /**
@@ -33,7 +40,9 @@ class TeacherController extends Controller
         $nationalities = Nationalitie::all();
         $classes = Classe::all();
         $subjects = Subject::all();
-        return view("admin.teacher.create" , ["genders" => $genders , "nationalities" => $nationalities , "classes" => $classes , "subjects" => $subjects]);
+        $yearId = AcademicCalendar::activeYearId();
+
+        return view('admin.teacher.create', compact('genders', 'nationalities', 'classes', 'subjects', 'yearId'));
     }
 
     /**
@@ -57,6 +66,7 @@ class TeacherController extends Controller
             'classeID.*' => ['required', 'integer', 'exists:classes,classeID'],
             'subjectID' => ['required', 'array', 'list'],
             'subjectID.*' => ['required', 'integer', 'exists:subjects,subjectID'],
+            'academicYearID' => ['nullable', 'integer'],
         ]);
 
         if (count($fields['subjectID']) !== count($fields['classeID'])) {
@@ -75,7 +85,7 @@ class TeacherController extends Controller
 
             $classe = Classe::findOrFail($classId);
             $subject = Subject::findOrFail($subjectId);
-            if (! $subject->certificateDepartments()->whereKey($classe->certificateDepartmentID)->exists()) {
+            if (! TeacherAssignments::eligible($classe, $subject)) {
                 return to_route('teachers.create')->with('error1', 'This subject is not in the class curriculum.');
             }
 
@@ -83,18 +93,14 @@ class TeacherController extends Controller
         }
 
         AcademicWrite::transaction(function () use ($fields, $assignments) {
-            unset($fields['classeID'], $fields['subjectID']);
+            $yearId = AcademicCalendar::lock();
+            if ($yearId !== (isset($fields['academicYearID']) ? (int) $fields['academicYearID'] : null)) {
+                throw ValidationException::withMessages(['classeID' => 'The active year changed. Reload before creating an assignment.']);
+            }
+            unset($fields['classeID'], $fields['subjectID'], $fields['academicYearID']);
             $teacher = User::create($fields + ['role' => 'teacher']);
-            $teacherId = $teacher->getKey();
-
             foreach ($assignments as $assignment) {
-                SubjectTeacherClasse::create($assignment + ['userID' => $teacherId]);
-            }
-            foreach (array_unique(array_column($assignments, 'classeID')) as $classId) {
-                ClasseTeacher::create(['classeID' => $classId, 'userID' => $teacherId]);
-            }
-            foreach (array_unique(array_column($assignments, 'subjectID')) as $subjectId) {
-                SubjectTeacher::create(['subjectID' => $subjectId, 'userID' => $teacherId]);
+                TeacherAssignments::grant($teacher, Classe::findOrFail($assignment['classeID']), Subject::findOrFail($assignment['subjectID']), $yearId);
             }
         });
 
@@ -106,29 +112,32 @@ class TeacherController extends Controller
      */
     public function show(User $teacher)
     {
-        if($teacher->role !== "teacher"){
-            return to_route("teachers.index");
-        }
-        $classes =  $teacher->classes ;
-        $subjects = $teacher->subjects ;
-        return view("admin.teacher.show" , ["student" => $teacher , "classes" => $classes , "subjects" => $subjects]);
- 
+        abort_unless(SchoolAccounts::records('teacher')->whereKey($teacher->getKey())->exists(), 404);
+        $teacher->load(['gender', 'nationality']);
+
+        return view('admin.teacher.show', ['teacher' => $teacher]);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $id)
+    public function edit(User $teacher)
     {
-        //
+        abort_unless($teacher->role === 'teacher', 404);
+
+        return view('admin.accounts.edit', [
+            'account' => $teacher, 'kind' => 'teachers', 'genders' => Gender::all(), 'nationalities' => Nationalitie::all(),
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateSchoolProfile $request, User $teacher)
     {
-        //
+        SchoolAccounts::update($teacher, 'teacher', $request->validated());
+
+        return to_route('teachers.show', $teacher)->with('status', 'Profile saved.');
     }
 
     /**
@@ -136,12 +145,7 @@ class TeacherController extends Controller
      */
     public function destroy(User $teacher)
     {
-        abort_unless($teacher->role === 'teacher', 404);
-
-        AcademicWrite::transaction(function () use ($teacher) {
-            $teacherToDelete = User::whereKey($teacher->getKey())->where('role', 'teacher')->lockForUpdate()->firstOrFail();
-            $teacherToDelete->removePreservingAcademicHistory();
-        });
+        SchoolAccounts::remove($teacher, 'teacher', archiveOnly: false);
         return to_route('teachers.index')->with("delete" , "Delete Successfuly");
 
     }

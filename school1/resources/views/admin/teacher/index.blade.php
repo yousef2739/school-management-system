@@ -1,72 +1,43 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
-    {{-- <script src="https://cdn.tailwindcss.com"></script> --}}
-    @vite('resources/css/bootstrap.css')
-</head>
-<body>
-   <h1 class="text-center">Teachers</h1>
-   <h3>Create Teacher</h3>
-   <a href="{{route("teachers.create")}}"><button type="button" class="btn btn-primary">Create</button></a>
-   <table class="table table-striped">
-        <tr>
-            <th>First Name</th>
-            <th>Last Name</th>
-            {{-- <th>Father</th> --}}
-            {{-- <th>Mother</th> --}}
-            {{-- <th>Address</th> --}}
-            <th>Phone</th>
-            {{-- <th>Birthdate</th> --}}
-            <th>Email</th>
-            {{-- <th>Gender</th> --}}
-            {{-- <th>Nationality</th> --}}
-            {{-- <th>Classe</th> --}}
-            <th>
-                Actions
-            </th>
-        </tr>
-        @forelse ($teachers as $teacher)
-            <tr>
-                <td>{{$teacher->fName}}</td>
-                <td>{{$teacher->lName}}</td>
-                {{-- <tteacherudent->father}}</td> --}}
-                {{-- <tteacherudent->mother}}</td> --}}
-                {{-- <tteacherudent->address}}</td> --}}
-                <td>{{$teacher->phone}}</td>
-                {{-- <tteacherudent->birthdate}}</td> --}}
-                <td>{{$teacher->email}}</td>
-                {{-- <td>{{$student->gender->genderName}}</td> --}}
-                {{-- <td>{{$student->nationality->nationalityName}}</td> --}}
-                {{-- <td>{{$student->classeID}}</td> --}}
-                <td>
-                    <a href="{{route('teachers.show' , $teacher->userID)}}"><button type="button" class="btn btn-info">Show</button></a>
-                    <form style="display: inline" action="{{route('teachers.destroy' , $teacher->userID)}}" method="POST">
-                        @csrf
-                        @method("DELETE")
-                        <button type="submit" class="btn btn-danger">Delete</button>
-                    </form>
-                </td>
-            </tr>
-        @empty
-            
-        @endforelse
-   </table> 
-   @if (session('success'))
-    <div class="alert alert-primary" role="alert">
-        {{session('success')}}
+@extends('admin.academic.layout')
+@section('title', 'Teachers')
+
+@section('content')
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Teachers</h1>
+        <a href="{{ route('teachers.create') }}" class="btn btn-primary">Create teacher</a>
     </div>
-   @endif
-   @if (session('delete'))
-    <div class="alert alert-primary" role="alert">
-        {{session('delete')}}
+    @if (session('success'))
+        <p class="alert alert-success">{{ session('success') }}</p>
+    @endif
+    @if (session('delete'))
+        <p class="alert alert-success">{{ session('delete') }}</p>
+    @endif
+    <form method="GET" action="{{ route('teachers.index') }}" class="d-flex align-items-end gap-3 mb-3">
+        <div>
+            <label for="teacher-status" class="form-label">Status</label>
+            <select name="status" id="teacher-status" class="form-select">
+                @foreach (['active' => 'Active', 'archived' => 'Archived', 'all' => 'All'] as $value => $label)
+                    <option value="{{ $value }}" @selected(request('status', 'active') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                @forelse ($teachers as $teacher)
+                    <tr>
+                        <td>{{ $teacher->fName }} {{ $teacher->lName }}</td><td>{{ $teacher->phone }}</td><td>{{ $teacher->email }}</td>
+                        <td>{{ $teacher->role === 'archived' ? 'Archived' : 'Active' }}</td>
+                        <td><a class="btn btn-info btn-sm" href="{{ route('teachers.show', $teacher) }}">Show</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5">No matching teachers.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-   @endif
-   <div>
-    {{$teachers -> links()}}
-</div>
-</body>
-</html>
+    {{ $teachers->links() }}
+@endsection

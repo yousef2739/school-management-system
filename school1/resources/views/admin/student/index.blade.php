@@ -1,109 +1,53 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
-    {{-- <script src="https://cdn.tailwindcss.com"></script> --}}
-    @vite('resources/css/bootstrap.css')
-</head>
-<body>
-   <h1 class="text-center">Students</h1>
-   <h3>Create Student</h3>
-   <a href="{{route("students.create")}}"><button type="button" class="btn btn-primary">Create</button></a>
-   <table class="table table-striped">
-        <tr>
-            <th>First Name</th>
-            <th>Last Name</th>
-            {{-- <th>Father</th> --}}
-            {{-- <th>Mother</th> --}}
-            {{-- <th>Address</th> --}}
-            <th>Phone</th>
-            {{-- <th>Birthdate</th> --}}
-            <th>Email</th>
-            {{-- <th>Gender</th> --}}
-            {{-- <th>Nationality</th> --}}
-            <th>Classe</th>
-            <th>
-                Actions
-            </th>
-        </tr>
-        @forelse ($students as $student)
-            <tr meta-data = "tr_{{$student->userID}}">
-                <td>{{$student->fName}}</td>
-                <td>{{$student->lName}}</td>
-                {{-- <td>{{$student->father}}</td> --}}
-                {{-- <td>{{$student->mother}}</td> --}}
-                {{-- <td>{{$student->address}}</td> --}}
-                <td>{{$student->phone}}</td>
-                {{-- <td>{{$student->birthdate}}</td> --}}
-                <td>{{$student->email}}</td>
-                {{-- <td>{{$student->gender->genderName}}</td> --}}
-                {{-- <td>{{$student->nationality->nationalityName}}</td> --}}
-                <td>{{$student->classeID}}</td>
-                <td>
-                    <a href="{{route('students.show' , $student->userID)}}"><button type="button" class="btn btn-info">Show</button></a>
-                    {{-- <form style="display: inline" action="{{route('students.destroy' , $student->userID)}}" method="POST"> --}}
-                        {{-- @csrf --}}
-                         {{-- @method("DELETE") --}}
-                        <button onclick="deleteStudent({{$student->userID}})" type="button" class="btn btn-danger">Delete</button>
-                    {{-- </form> --}}
-                </td>
-            </tr>
-        @empty
-            
-        @endforelse
-   </table> 
-   @if (session('success'))
-    <div class="alert alert-primary" role="alert">
-        {{session('success')}}
+@extends('admin.academic.layout')
+@section('title', 'Students')
+
+@section('content')
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1>Students</h1>
+        <a href="{{ route('students.create') }}" class="btn btn-primary">Create student</a>
     </div>
-   @endif
-   {{-- @if (session('delete'))
-    <div class="alert alert-primary" role="alert">
-        {{session('delete')}}
+    @if (session('success'))
+        <p class="alert alert-success">{{ session('success') }}</p>
+    @endif
+    <form method="GET" action="{{ route('students.index') }}" class="row g-3 mb-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label" for="student-search">Name or email</label>
+            <input id="student-search" name="q" type="search" class="form-control" maxlength="100" value="{{ request('q') }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="student-status">Status</label>
+            <select class="form-select" id="student-status" name="status">
+                @foreach (['active' => 'Active', 'archived' => 'Archived', 'all' => 'All'] as $value => $label)
+                    <option value="{{ $value }}" @selected(request('status', 'active') === $value)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="student-class">Current class</label>
+            <select class="form-select" id="student-class" name="classeID">
+                <option value="">All classes</option>
+                @foreach ($classes as $classe)
+                    <option value="{{ $classe->getKey() }}" @selected(request('classeID') == $classe->getKey())>{{ $classe->roomNbr }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-outline-primary" type="submit">Filter</button></div>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Current class</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+                @forelse ($students as $student)
+                    <tr>
+                        <td>{{ $student->fName }} {{ $student->lName }}</td><td>{{ $student->phone }}</td><td>{{ $student->email }}</td>
+                        <td>{{ $student->classe?->roomNbr ?? '—' }}</td><td>{{ $student->role === 'archived' ? 'Archived' : 'Active' }}</td>
+                        <td><a class="btn btn-info btn-sm" href="{{ route('students.show', $student) }}">Show</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6">No matching students.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-   @endif --}}
-   <div id="delete" class="alert alert-primary" role="alert">
-        
-    </div>
-   <div>
-    {{$students -> links()}}
-</div>
-
-</body>
-<script>
-    function deleteStudent(userID){
-        const myHeaders = new Headers();
-        myHeaders.append("X-CSRF-TOKEN", "{{csrf_token()}}");
-
-        // const urlencoded = new URLSearchParams();
-
-        const requestOptions = {
-        method: "DELETE",
-        headers: myHeaders,
-        // body: urlencoded,
-        // redirect: "follow"
-        };
-        // console.log(userID);
-        fetch(`/students/${userID}`, requestOptions)
-        .then((response) => response.json())
-        .then((result) => getResponse(result , userID))
-        .catch((error) => console.error(error));
-    }
-    function getResponse(result , userID){
-        // console.log(result);
-        if(result[0] === 'delete'){
-            // console.log("hello");
-            let row = document.querySelector(`tr[meta-data='tr_${userID}']`);
-            row.remove();
-            let deletee = document.getElementById("delete");
-            deletee.innerHTML = "Delete Successfuly" ;
-            
-        }
-        
-    }
-</script>
-</html>
-
+    {{ $students->links() }}
+@endsection

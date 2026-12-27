@@ -19,4 +19,9 @@ class Term extends Model
     {
         return $this->hasOne(AcademicYearTerm::class, 'termID');
     }
+
+    public function closure(): HasOne
+    {
+        return $this->hasOne(AcademicTermClosure::class, 'termID');
+    }
 }

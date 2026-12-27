@@ -14,11 +14,13 @@
     </form>
     <h1 class="text-center">Teacher</h1>
     <h3 class="text-center">Classe</h3>
-    @foreach ($classes as $classe)
+    @forelse ($assignments as $assignment)
         <div class="text-center">
-            <a href="classe/{{$classe->classeID}}/{{$classe->pivot->subjectID}}"><button type="button" class="btn btn-primary">{{$classe->roomNbr}}</button>
-            </a>
+            <a class="btn btn-primary" href="{{ route('teacher.classe', [$assignment->classeID, $assignment->subjectID]) }}">{{ $classes[$assignment->classeID]->roomNbr }}</a>
+            <span class="ms-2">{{ $subjects[$assignment->subjectID]->subjectName }}</span>
         </div><br><br>
-    @endforeach
+    @empty
+        <p class="text-center">No teaching assignments.</p>
+    @endforelse
 </body>
 </html>

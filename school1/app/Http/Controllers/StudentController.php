@@ -7,8 +7,10 @@ use App\Models\Classe;
 use App\Models\Gender;
 use App\Models\Nationalitie;
 use App\Models\Term;
+use App\Http\Requests\UpdateSchoolProfile;
 use App\Support\AcademicCalendar;
 use App\Support\AcademicWrite;
+use App\Support\SchoolAccounts;
 use App\Support\StudentMembership;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -18,10 +20,31 @@ class StudentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     { 
-        $students = User::where("role" , "student")->paginate(15);
-        return view("admin.student.index" , ["students" => $students]); 
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:active,archived,all'],
+            'classeID' => ['nullable', 'integer', 'exists:classes,classeID'],
+        ]);
+        $students = SchoolAccounts::records('student')->with('classe');
+        $status = $filters['status'] ?? 'active';
+        if ($status !== 'all') {
+            $students->where('role', $status === 'active' ? 'student' : 'archived');
+        }
+        if (isset($filters['classeID'])) {
+            $students->where('classeID', $filters['classeID']);
+        }
+        if (isset($filters['q'])) {
+            $pattern = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $students->where(fn ($query) => $query->whereRaw("fName LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("lName LIKE ? ESCAPE '!'", [$pattern])->orWhereRaw("email LIKE ? ESCAPE '!'", [$pattern]));
+        }
+
+        return view('admin.student.index', [
+            'students' => $students->orderBy('lName')->orderBy('fName')->orderBy('userID')->paginate(15)->withQueryString(),
+            'classes' => Classe::orderBy('roomNbr')->get(),
+        ]);
     }
 
     /**
@@ -98,27 +121,32 @@ class StudentController extends Controller
      */
     public function show(User $student)
     {
-        // return $user ;
-        if($student->role !== "student"){
-            return to_route("students.index");
-        }
-        return view("admin.student.show" , ["student" => $student]);
+        abort_unless(SchoolAccounts::records('student')->whereKey($student->getKey())->exists(), 404);
+        $student->load(['gender', 'nationality', 'classe']);
+
+        return view('admin.student.show', ['student' => $student]);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(string $id)
+    public function edit(User $student)
     {
-        //
+        abort_unless($student->role === 'student', 404);
+
+        return view('admin.accounts.edit', [
+            'account' => $student, 'kind' => 'students', 'genders' => Gender::all(), 'nationalities' => Nationalitie::all(),
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateSchoolProfile $request, User $student)
     {
-        //
+        SchoolAccounts::update($student, 'student', $request->validated());
+
+        return to_route('students.show', $student)->with('status', 'Profile saved.');
     }
 
     /**
@@ -126,30 +154,9 @@ class StudentController extends Controller
      */
     public function destroy(User $student)
     {
-        abort_unless($student->role === 'student', 404);
-
-        AcademicWrite::transaction(function () use ($student) {
-            $yearId = AcademicCalendar::lock();
-            $studentToDelete = User::whereKey($student->getKey())->where('role', 'student')->lockForUpdate()->firstOrFail();
-            $enrollment = $studentToDelete->enrollments()->where('is_current', true)->lockForUpdate()->first();
-            $classId = $enrollment?->classeID ?? $studentToDelete->classeID;
-            $classe = $classId ? Classe::whereKey($classId)->lockForUpdate()->firstOrFail() : null;
-
-            $enrollment?->update(['is_current' => false, 'ended_at' => now()]);
-            $studentToDelete->removePreservingAcademicHistory();
-            $classe?->update(['nbrStud' => StudentMembership::members($classe, $yearId)->count()]);
-        });
+        SchoolAccounts::remove($student, 'student', archiveOnly: false);
 
         return response()->json(['delete']);
-    }
-
-    public function classe()
-    {
-        if (AcademicCalendar::activeYearId() !== null) {
-            return to_route('academic.years.index');
-        }
-
-        return view('admin.classe');
     }
 
     public function editClasse(Request $request)
@@ -183,7 +190,7 @@ class StudentController extends Controller
         $yearId = AcademicCalendar::activeYearId();
 
         return view('admin.terms', [
-            'terms' => AcademicCalendar::termsFor($yearId)->orderBy('termID')->get(),
+            'terms' => AcademicCalendar::termsFor($yearId)->whereDoesntHave('closure')->orderBy('termID')->get(),
             'yearId' => $yearId,
         ]);
     }
@@ -196,7 +203,8 @@ class StudentController extends Controller
 
         AcademicWrite::transaction(function () use ($fields) {
             $yearId = AcademicCalendar::lock(exclusive: true);
-            $selected = AcademicCalendar::termsFor($yearId)->whereKey($fields['termID'])->lockForUpdate()->first();
+            $selected = AcademicCalendar::termsFor($yearId)->whereKey($fields['termID'])
+                ->whereDoesntHave('closure')->lockForUpdate()->first();
             if (! $selected) {
                 throw ValidationException::withMessages(['termID' => 'Select a term from the current academic calendar.']);
             }

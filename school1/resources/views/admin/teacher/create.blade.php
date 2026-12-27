@@ -12,6 +12,7 @@
     <div style="padding: 10px" class="w-50">
         <form action="{{route('teachers.store')}}" method="POST">
             @csrf
+            <input type="hidden" name="academicYearID" value="{{ $yearId }}">
             <div class="mb-3" >
               <label for="exampleInputEmail1" class="form-label">First Name</label>
               @error('fName')

@@ -57,7 +57,7 @@ class AcademicStructureMigrationTest extends TestCase
         $this->assertDatabaseHas('grade_user_classe_subject_terms', $context + ['userID' => $teacher->getKey(), 'role' => 'teacher']);
         $this->actingAs($student)->get('/studentPage')->assertOk()->assertSeeText('Unassigned Legacy Term');
 
-        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]));
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--step' => 2, '--force' => true]));
         $this->assertFalse(Schema::hasTable('student_enrollments'));
         $this->assertDatabaseHas('users', ['userID' => $student->getKey(), 'classeID' => $current->getKey()]);
         $this->assertDatabaseCount('grade_user_classe_subject_terms', 2);
@@ -65,7 +65,9 @@ class AcademicStructureMigrationTest extends TestCase
 
     public function test_schema_rollback_refuses_to_remove_recorded_academic_history(): void
     {
-        $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
+        $paths = array_values(array_filter(glob(database_path('migrations/*.php')),
+            fn (string $file) => basename($file) < '2026_12_26_000005_'));
+        $this->assertSame(0, Artisan::call('migrate', ['--path' => $paths, '--realpath' => true, '--force' => true]));
         $year = AcademicYear::create(['name' => 'Fixture Year', 'starts_on' => '2026-09-01', 'ends_on' => '2027-06-30']);
         try {
             Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]);

@@ -13,6 +13,10 @@
             <a href="{{ route('academic.years.index') }}">Academic Years</a>
             <a href="{{ url('/terms') }}">Terms</a>
             <a href="{{ route('academic.enrollments.index') }}">Enrollment History</a>
+            <a href="{{ route('students.index') }}">Students</a>
+            <a href="{{ route('teachers.index') }}">Teachers</a>
+            <a href="{{ route('classes.index') }}">Classes</a>
+            <a href="{{ route('subjects.index') }}">Subjects</a>
         </nav>
 
         @if (session('status'))

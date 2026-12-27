@@ -64,19 +64,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(StudentEnrollment::class, 'userID');
     }
 
-    public function removePreservingAcademicHistory(): void
-    {
-        if ($this->enrollments()->exists() || GradeUserClasseSubjectTerm::where('userID', $this->getKey())->exists()) {
-            $this->role = 'archived';
-            $this->setRememberToken(null);
-            $this->save();
-
-            return;
-        }
-
-        $this->delete();
-    }
-
     public function gender(){
         return $this->belongsTo(Gender::class , "genderID");
     }

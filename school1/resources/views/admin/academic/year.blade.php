@@ -13,7 +13,7 @@
         <form action="{{ route('academic.years.activate', $year) }}" method="POST" class="border rounded p-3 mb-4">
             @csrf
             <input name="expected_year" type="hidden" value="{{ $activeYearId }}">
-            <p>Activation closes the current enrollments and active term. Assign students to their classes afterward.</p>
+            <p>Activation closes the current enrollments and active term. Current teacher assignments carry forward. Assign students to their classes afterward.</p>
             <div class="form-check mb-3">
                 <input id="confirm-rollover" class="form-check-input" type="checkbox" name="confirm_rollover" value="1" required>
                 <label for="confirm-rollover" class="form-check-label">Confirm activation and rollover</label>
@@ -24,15 +24,17 @@
 
     <h2 class="h4">Terms</h2>
     <table class="table table-striped">
-        <thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Status</th></tr></thead>
+        <thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
             @forelse ($terms as $term)
                 <tr>
                     <td>{{ $term->termName }}</td><td>{{ $term->pivot->starts_on }}</td>
-                    <td>{{ $term->pivot->ends_on }}</td><td>{{ $term->active === 'yes' ? 'Active' : 'Inactive' }}</td>
+                    <td>{{ $term->pivot->ends_on }}</td>
+                    <td>{{ $year->closed_at || $term->closure ? 'Closed' : ($term->active === 'yes' ? 'Active' : 'Inactive') }}</td>
+                    <td><a href="{{ route('academic.years.terms.edit', [$year, $term]) }}">Manage {{ $term->termName }}</a></td>
                 </tr>
             @empty
-                <tr><td colspan="4">No terms have been created for this year.</td></tr>
+                <tr><td colspan="5">No terms have been created for this year.</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -55,5 +57,33 @@
             </div>
             <div class="col-md-2"><button class="btn btn-primary" type="submit">Create term</button></div>
         </form>
+
+        <details class="mt-4">
+            <summary>Manage year details</summary>
+            <form action="{{ route('academic.years.update', $year) }}" method="POST" class="row g-3 align-items-end my-2">
+                @csrf
+                @method('PUT')
+                <div class="col-md-4">
+                    <label for="edit-year-name" class="form-label">Year name</label>
+                    <input id="edit-year-name" name="name" class="form-control" value="{{ $year->name }}" maxlength="80" required>
+                </div>
+                <div class="col-md-3">
+                    <label for="edit-year-start" class="form-label">Year start</label>
+                    <input id="edit-year-start" name="starts_on" type="date" class="form-control" value="{{ $year->starts_on->toDateString() }}" required @readonly($year->getKey() === $activeYearId)>
+                </div>
+                <div class="col-md-3">
+                    <label for="edit-year-end" class="form-label">Year end</label>
+                    <input id="edit-year-end" name="ends_on" type="date" class="form-control" value="{{ $year->ends_on->toDateString() }}" required @readonly($year->getKey() === $activeYearId)>
+                </div>
+                <div class="col-md-2"><button class="btn btn-primary" type="submit">Save year</button></div>
+            </form>
+            @if ($year->getKey() !== $activeYearId && $terms->isEmpty())
+                <form action="{{ route('academic.years.destroy', $year) }}" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <button class="btn btn-outline-danger" type="submit">Delete unused year</button>
+                </form>
+            @endif
+        </details>
     @endif
 @endsection
