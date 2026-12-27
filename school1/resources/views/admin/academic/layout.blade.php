@@ -17,6 +17,7 @@
             <a href="{{ route('teachers.index') }}">Teachers</a>
             <a href="{{ route('classes.index') }}">Classes</a>
             <a href="{{ route('subjects.index') }}">Subjects</a>
+            <a href="{{ route('reports.index') }}">Reports</a>
         </nav>
 
         @if (session('status'))

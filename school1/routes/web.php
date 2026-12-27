@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AccountStatusController;
 use App\Http\Controllers\AcademicYearController;
+use App\Http\Controllers\AcademicReportController;
+use App\Http\Controllers\AnalyticsDashboardController;
 use App\Http\Controllers\ClassCatalogController;
 use App\Http\Controllers\EnrollmentHistoryController;
 use App\Http\Controllers\GradeCorrectionController;
@@ -19,7 +21,11 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::view('/dachboard', 'admin.dachboard')->name('admin.dashboard');
+    Route::get('/dachboard', AnalyticsDashboardController::class)->name('admin.dashboard');
+    Route::get('/reports', [AcademicReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/{report}', [AcademicReportController::class, 'school'])
+        ->whereIn('report', ['enrollment', 'performance', 'assignments'])->name('reports.school');
+    Route::get('/students/{student}/transcript', [AcademicReportController::class, 'transcript'])->name('reports.transcript');
     Route::resource('students', StudentController::class);
     Route::resource('teachers', TeacherController::class);
     Route::post('/classes', [StudentController::class, 'editClasse']);
@@ -61,9 +67,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
 Route::middleware(['auth', 'role:teacher'])->group(function () {
     Route::get('/teacher', [TeacherPageController::class, 'teacher'])->name('teacher');
+    Route::get('/teacher/report', [AcademicReportController::class, 'teacher'])->name('teacher.report');
     Route::get('/classe/{classe}/{subject}', [TeacherPageController::class, 'classe'])->name('teacher.classe');
     Route::post('/addGrade/{student}/{classe}/{subject}', [TeacherPageController::class, 'addGrade'])->name('grades.store');
 });
 
 Route::get('/studentPage', [StudentPageController::class, 'index'])
     ->middleware(['auth', 'role:student'])->name('student.portal');
+Route::get('/student/transcript', [AcademicReportController::class, 'student'])
+    ->middleware(['auth', 'role:student'])->name('student.transcript');

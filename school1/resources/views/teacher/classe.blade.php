@@ -10,6 +10,7 @@
 <body>
     <h1 class="text-center">Classe : {{$classe->roomNbr}}</h1>
     <h3 class="text-center">Subject : {{$subject->subjectName}}</h3>
+    <p class="text-center"><a href="{{ route('teacher') }}">Teacher dashboard</a></p>
     @if (! $term)
         <p class="text-center">Grade entry is unavailable until an academic term is active.</p>
     @endif
@@ -38,7 +39,8 @@
                     @if ($canSubmit)
                         <form id="{{ $formId }}" action="{{ route('grades.store', [$student, $classe, $subject]) }}" method="POST">
                             @csrf
-                            <input type="number" min="0" max="100" step="1" name="grade" aria-label="Grade for {{ $student->fName }}" required>
+                        <input type="number" min="0" max="100" step="1" name="grade" aria-label="Grade for {{ $student->fName }}" required>
+                        <span class="ms-2">Missing</span>
                         </form>
                     @else
                         <input type="number" value="{{ $grade }}" aria-label="Grade for {{ $student->fName }}" disabled>

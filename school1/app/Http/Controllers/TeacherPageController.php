@@ -7,24 +7,25 @@ use App\Models\Grade;
 use App\Models\GradeUserClasseSubjectTerm;
 use App\Models\Subject;
 use App\Models\User;
+use App\Support\AcademicAnalytics;
 use App\Support\AcademicCalendar;
 use App\Support\AcademicWrite;
 use App\Support\StudentMembership;
 use App\Support\TeacherAssignments;
+use App\Support\ReportOutput;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class TeacherPageController extends Controller
 {
-    public function teacher(Request $request)
+    public function teacher(Request $request, AcademicAnalytics $analytics)
     {
-        $assignments = TeacherAssignments::forYear(AcademicCalendar::activeYearId())
-            ->where('userID', $request->user()->getKey())->get(['classeID', 'subjectID']);
-        $classes = Classe::whereKey($assignments->pluck('classeID')->all())->get()->keyBy('classeID');
-        $subjects = Subject::whereKey($assignments->pluck('subjectID')->all())->get()->keyBy('subjectID');
+        $context = $analytics->context();
+        $assignments = $analytics->progress($context['yearId'], $context['term'], $request->user()->getKey())
+            ->orderBy('class_name')->orderBy('class_id')->orderBy('subject_name')->orderBy('subject_id')->get();
 
-        return view('teacher.index', compact('assignments', 'classes', 'subjects'));
+        return response()->view('teacher.index', $context + ['assignments' => $assignments], 200, ReportOutput::HEADERS);
     }
 
     public function classe(Request $request, Classe $classe, Subject $subject)
@@ -43,13 +44,13 @@ class TeacherPageController extends Controller
                 ])->pluck('grades.grade', 'userID')
             : collect();
 
-        return view('teacher.classe', [
+        return response()->view('teacher.classe', [
             'classe' => $classe,
             'subject' => $subject,
             'students' => StudentMembership::members($classe, $yearId)->get(),
             'term' => $term,
             'gradeStudents' => $gradeStudents,
-        ]);
+        ], 200, ReportOutput::HEADERS);
     }
 
     public function addGrade(Request $request, User $student, Classe $classe, Subject $subject)

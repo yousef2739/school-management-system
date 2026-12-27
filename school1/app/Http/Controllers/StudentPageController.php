@@ -2,44 +2,51 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CertificateDepartment;
-use App\Models\GradeUserClasseSubjectTerm;
-use App\Models\Subject;
-use App\Models\Term;
-use App\Support\AcademicCalendar;
+use App\Support\AcademicAnalytics;
+use App\Support\AcademicReports;
+use App\Support\ReportOutput;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StudentPageController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, AcademicAnalytics $analytics, AcademicReports $reports)
     {
         $student = $request->user();
-        $yearId = AcademicCalendar::activeYearId();
-        $classe = $yearId === null
-            ? $student->classe
-            : $student->enrollments()->where('is_current', true)->where('academicYearID', $yearId)->first()?->classe;
-        $certificateDepartment = $classe ? CertificateDepartment::find($classe->certificateDepartmentID) : null;
-        $gradeLinks = GradeUserClasseSubjectTerm::query()
-            ->join('grades', 'grades.gradeID', '=', 'grade_user_classe_subject_terms.gradeID')
-            ->where('userID', $student->getKey())
-            ->where('role', 'student')
-            ->orderBy('gradeUserClasseSubjectTermID')
-            ->get(['subjectID', 'termID', 'grades.grade']);
-        $historicalSubjects = Subject::whereKey($gradeLinks->pluck('subjectID')->unique()->values()->all())->get();
-        $subjects = ($certificateDepartment?->subjects ?? collect())
-            ->concat($historicalSubjects)->unique('subjectID');
-
-        $terms = Term::with('yearAssignment.year')->orderBy('termID');
-        if ($yearId !== null) {
-            $terms->where(fn ($query) => $query->whereIn('termID', $gradeLinks->pluck('termID'))
-                ->orWhereHas('yearAssignment', fn ($assignment) => $assignment->where('academicYearID', $yearId)));
+        $context = $analytics->context();
+        $yearId = $context['yearId'];
+        $term = $context['term'];
+        $studentId = $student->getKey();
+        $grades = $reports->transcript($studentId, [])->get();
+        $legacy = $reports->transcript($studentId, ['period' => 'legacy'])->get();
+        $byTerm = $grades->groupBy('termID');
+        $trend = $byTerm->map(fn ($records) => [
+            'label' => $records->first()->academic_year.' · '.$records->first()->term_name,
+            'value' => round($records->avg('grade'), 1),
+        ]);
+        [$enrollmentQuery] = $reports->enrollments([], $studentId);
+        [$legacyEnrollments] = $reports->enrollments(['period' => 'legacy'], $studentId);
+        $currentClass = $analytics->roster($yearId)->where('student.userID', $studentId)->first()?->classeID;
+        $current = collect();
+        if ($term && $currentClass) {
+            $recorded = ($yearId === null ? $legacy : $grades)->where('termID', $term->getKey())
+                ->where('classeID', $currentClass)->keyBy('subjectID');
+            $pairs = $analytics->pairs($yearId)->where('room.classeID', $currentClass);
+            $current = DB::query()->fromSub($pairs, 'pair')
+                ->join('subjects as subject', 'subject.subjectID', '=', 'pair.subjectID')
+                ->orderBy('subject.subjectName')->get(['pair.subjectID', 'subject.subjectName'])
+                ->map(fn ($subject) => ['label' => $subject->subjectName, 'value' => $recorded->get($subject->subjectID)?->grade]);
         }
 
-        return view('student.index', [
+        return response()->view('student.index', $context + [
             'student' => $student,
-            'subjects' => $subjects,
-            'terms' => $terms->get(),
-            'grades' => $gradeLinks->groupBy(['subjectID', 'termID']),
-        ]);
+            'current' => $current,
+            'average' => $grades->isEmpty() ? null : round($grades->avg('grade'), 1),
+            'byTerm' => $byTerm,
+            'legacy' => $legacy,
+            'enrollments' => $enrollmentQuery->get(),
+            'legacyEnrollments' => $legacyEnrollments->get(),
+            'trend' => $trend,
+        ], 200, ReportOutput::HEADERS);
     }
 }

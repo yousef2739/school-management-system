@@ -1,18 +1,20 @@
-import { BarChart, PieChart } from 'chartist';
+import { BarChart } from 'chartist';
+import 'chartist/dist/index.css';
 
-new PieChart('#monthlyChart', {
-    labels: ['50%', '20%', '30%'],
-    series: [50, 20, 30],
+document.querySelectorAll('[data-trend]').forEach((container) => {
+    const points = JSON.parse(container.dataset.trend);
+    const shortLabels = points.map((point, index) =>
+        /^\d{4}-\d{2}$/.test(point.label) ? point.label : String(index + 1)
+    );
+
+    container.hidden = false;
+    new BarChart(container, {
+        labels: shortLabels,
+        series: [points.map(({ value }) => value)],
+    }, {
+        low: 0,
+        high: Number(container.dataset.maximum),
+        height: 180,
+        axisY: { onlyInteger: Number(container.dataset.maximum) !== 100 },
+    });
 });
-
-new BarChart('#salesChart', {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    series: [[5, 4, 3, 7, 5, 10, 3, 4, 8, 10, 6, 8], [3, 2, 9, 5, 4, 6, 4, 6, 7, 8, 7, 4]],
-}, {
-    seriesBarDistance: 10,
-    axisX: { showGrid: false },
-    height: '245px',
-}, [['screen and (max-width: 640px)', {
-    seriesBarDistance: 5,
-    axisX: { labelInterpolationFnc: value => value[0] },
-}]]);
