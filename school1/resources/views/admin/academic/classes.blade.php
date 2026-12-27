@@ -1,9 +1,10 @@
 @extends('admin.academic.layout')
 @section('title', 'Classes')
 @section('content')
-    <h1>Classes</h1>
-    <table class="table table-striped">
-        <thead><tr><th>Room</th><th>Section</th><th>Curriculum</th><th>Enrolled</th><th>Capacity</th><th>Actions</th></tr></thead>
+    <x-ui.page title="Classes" subtitle="Manage the class catalog, curricula, and seat limits." />
+    <x-ui.panel title="Class catalog">
+    <x-ui.table label="Class catalog" :wide="true">
+        <thead><tr><th scope="col">Room</th><th scope="col">Section</th><th scope="col">Curriculum</th><th scope="col">Enrolled</th><th scope="col">Capacity</th><th scope="col">Actions</th></tr></thead>
         <tbody>
             @forelse ($classes as $classe)
                 <tr>
@@ -15,17 +16,19 @@
                 <tr><td colspan="6">No classes.</td></tr>
             @endforelse
         </tbody>
-    </table>
+    </x-ui.table>
     {{ $classes->links() }}
-    <h2 class="h5">Create class</h2>
+    </x-ui.panel>
+    <x-ui.panel title="Create class">
     <form class="row g-3 mb-4" action="{{ route('classes.store') }}" method="POST">
         @csrf
         @include('admin.academic.class-fields', ['classe' => null])
         <div><button class="btn btn-primary" type="submit">Create class</button></div>
     </form>
+    </x-ui.panel>
     @if ($legacy)
-        <h2 class="h5">Legacy school year</h2>
-        <form class="d-flex gap-3 align-items-end" method="POST" action="{{ url('/classes') }}">
+        <x-ui.panel title="Legacy school year">
+        <form class="d-flex flex-wrap gap-3 align-items-end" method="POST" action="{{ url('/classes') }}">
             @csrf
             <div>
                 <label class="form-label" for="legacy-year">School year</label>
@@ -33,5 +36,6 @@
             </div>
             <button class="btn btn-outline-primary" type="submit">Update school year</button>
         </form>
+        </x-ui.panel>
     @endif
 @endsection

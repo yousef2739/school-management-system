@@ -2,17 +2,10 @@
 @section('title', 'Teachers')
 
 @section('content')
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1>Teachers</h1>
-        <a href="{{ route('teachers.create') }}" class="btn btn-primary">Create teacher</a>
-    </div>
-    @if (session('success'))
-        <p class="alert alert-success">{{ session('success') }}</p>
-    @endif
-    @if (session('delete'))
-        <p class="alert alert-success">{{ session('delete') }}</p>
-    @endif
-    <form method="GET" action="{{ route('teachers.index') }}" class="d-flex align-items-end gap-3 mb-3">
+    <x-ui.page title="Teachers" subtitle="Review teacher accounts and teaching assignments.">
+        <x-slot:actions><a href="{{ route('teachers.create') }}" class="btn btn-primary"><x-ui.icon name="plus" :size="16" /> Create teacher</a></x-slot:actions>
+    </x-ui.page>
+    <form method="GET" action="{{ route('teachers.index') }}" class="filter-bar">
         <div>
             <label for="teacher-status" class="form-label">Status</label>
             <select name="status" id="teacher-status" class="form-select">
@@ -23,21 +16,20 @@
         </div>
         <button type="submit" class="btn btn-outline-primary">Filter</button>
     </form>
-    <div class="table-responsive">
-        <table class="table table-striped">
-            <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead>
+
+        <x-ui.table label="Teacher directory" :wide="true">
+            <thead><tr><th scope="col">Name</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
             <tbody>
                 @forelse ($teachers as $teacher)
                     <tr>
                         <td>{{ $teacher->fName }} {{ $teacher->lName }}</td><td>{{ $teacher->phone }}</td><td>{{ $teacher->email }}</td>
                         <td>{{ $teacher->role === 'archived' ? 'Archived' : 'Active' }}</td>
-                        <td><a class="btn btn-info btn-sm" href="{{ route('teachers.show', $teacher) }}">Show</a></td>
+                        <td><a class="btn btn-outline-primary btn-sm" href="{{ route('teachers.show', $teacher) }}">View record</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="5">No matching teachers.</td></tr>
                 @endforelse
             </tbody>
-        </table>
-    </div>
+        </x-ui.table>
     {{ $teachers->links() }}
 @endsection

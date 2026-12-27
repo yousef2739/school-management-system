@@ -2,10 +2,12 @@
 @section('title', 'Student Enrollment History')
 
 @section('content')
-    <h1>Enrollment history for {{ $student->fName }} {{ $student->lName }}</h1>
-    <p><a href="{{ route('students.show', $student) }}">Student record</a></p>
-    <table class="table table-striped">
-        <thead><tr><th>Academic year</th><th>Class</th><th>Started</th><th>Ended</th><th>Status</th></tr></thead>
+    <x-ui.page :title="'Enrollment history for '.$student->fName.' '.$student->lName">
+        <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('students.show', $student) }}">Student record</a></x-slot:actions>
+    </x-ui.page>
+    <x-ui.panel title="Enrollment records">
+    <x-ui.table label="Enrollment history" :wide="true">
+        <thead><tr><th scope="col">Academic year</th><th scope="col">Class</th><th scope="col">Started</th><th scope="col">Ended</th><th scope="col">Status</th></tr></thead>
         <tbody>
             @forelse ($history as $enrollment)
                 <tr>
@@ -19,11 +21,12 @@
                 <tr><td colspan="5">No enrollment records are available.</td></tr>
             @endforelse
         </tbody>
-    </table>
+    </x-ui.table>
     {{ $history->links() }}
+    </x-ui.panel>
 
     @if ($student->role === 'student' && $activeYear)
-        <h2 class="h4">Assign or transfer for {{ $activeYear->name }}</h2>
+        <x-ui.panel :title="'Assign or transfer for '.$activeYear->name">
         <form action="{{ route('academic.enrollments.store', $student) }}" method="POST" class="row g-3 align-items-end">
             @csrf
             <input name="academicYearID" type="hidden" value="{{ $activeYear->getKey() }}">
@@ -40,7 +43,7 @@
             <div class="col-md-3"><button class="btn btn-primary" type="submit">Save enrollment</button></div>
         </form>
         @if ($current)
-            <form method="POST" action="{{ route('academic.enrollments.destroy', $student) }}" class="mt-4">
+            <form method="POST" action="{{ route('academic.enrollments.destroy', $student) }}" class="scope-box mt-4">
                 @csrf
                 @method('DELETE')
                 <input name="academicYearID" type="hidden" value="{{ $activeYear->getKey() }}">
@@ -52,7 +55,8 @@
                 <button type="submit" class="btn btn-outline-danger">Close enrollment</button>
             </form>
         @endif
+        </x-ui.panel>
     @elseif ($student->role === 'student')
-        <p>Activate an academic year before assigning or transferring this student.</p>
+        <p class="notice notice-info">Activate an academic year before assigning or transferring this student.</p>
     @endif
 @endsection

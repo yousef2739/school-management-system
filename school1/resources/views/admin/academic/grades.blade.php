@@ -2,11 +2,12 @@
 @section('title', 'Grades and corrections')
 
 @section('content')
-    <h1>Grades and corrections</h1>
-    <p><a href="{{ route('students.show', $student) }}">{{ $student->fName }} {{ $student->lName }}</a></p>
+    <x-ui.page title="Grades and corrections" :subtitle="$student->fName.' '.$student->lName">
+        <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('students.show', $student) }}">Student record</a></x-slot:actions>
+    </x-ui.page>
     @forelse ($grades as $record)
         @php($audit = $corrections->get($record->gradeID, collect()))
-        <section class="border rounded p-3 mb-3">
+        <section class="panel p-3">
             <h2 class="h5">{{ $record->subjectName }} · {{ $record->termName }} · {{ $record->roomNbr }}</h2>
             <p>Grade {{ $record->grade }}</p>
             @if (in_array($record->termID, $terms, true))
@@ -35,7 +36,7 @@
             @endif
         </section>
     @empty
-        <p>No grades recorded.</p>
+        <p class="empty-state">No grades recorded.</p>
     @endforelse
     {{ $grades->links() }}
 @endsection

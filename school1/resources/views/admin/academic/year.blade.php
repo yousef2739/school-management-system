@@ -2,15 +2,16 @@
 @section('title', $year->name)
 
 @section('content')
-    <h1>{{ $year->name }}</h1>
-    <p>{{ $year->starts_on->toDateString() }} to {{ $year->ends_on->toDateString() }}</p>
+    <x-ui.page :title="$year->name" :subtitle="$year->starts_on->toDateString().' to '.$year->ends_on->toDateString()">
+        <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('academic.years.index') }}">Back to academic years</a></x-slot:actions>
+    </x-ui.page>
 
     @if ($year->getKey() === $activeYearId)
         <p class="badge text-bg-success">Active year</p>
     @elseif ($year->closed_at)
         <p class="badge text-bg-secondary">Closed year</p>
     @else
-        <form action="{{ route('academic.years.activate', $year) }}" method="POST" class="border rounded p-3 mb-4">
+        <form action="{{ route('academic.years.activate', $year) }}" method="POST" class="scope-box">
             @csrf
             <input name="expected_year" type="hidden" value="{{ $activeYearId }}">
             <p>Activation closes the current enrollments and active term. Current teacher assignments carry forward. Assign students to their classes afterward.</p>
@@ -22,9 +23,9 @@
         </form>
     @endif
 
-    <h2 class="h4">Terms</h2>
-    <table class="table table-striped">
-        <thead><tr><th>Name</th><th>Starts</th><th>Ends</th><th>Status</th><th>Actions</th></tr></thead>
+    <x-ui.panel title="Terms">
+    <x-ui.table label="Academic terms">
+        <thead><tr><th scope="col">Name</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
         <tbody>
             @forelse ($terms as $term)
                 <tr>
@@ -37,10 +38,11 @@
                 <tr><td colspan="5">No terms have been created for this year.</td></tr>
             @endforelse
         </tbody>
-    </table>
+    </x-ui.table>
+    </x-ui.panel>
 
     @if (! $year->closed_at)
-        <h2 class="h4">Create term</h2>
+        <x-ui.panel title="Create term">
         <form action="{{ route('academic.years.terms.store', $year) }}" method="POST" class="row g-3 align-items-end">
             @csrf
             <div class="col-md-4">
@@ -57,8 +59,9 @@
             </div>
             <div class="col-md-2"><button class="btn btn-primary" type="submit">Create term</button></div>
         </form>
+        </x-ui.panel>
 
-        <details class="mt-4">
+        <details class="scope-box">
             <summary>Manage year details</summary>
             <form action="{{ route('academic.years.update', $year) }}" method="POST" class="row g-3 align-items-end my-2">
                 @csrf
@@ -78,7 +81,7 @@
                 <div class="col-md-2"><button class="btn btn-primary" type="submit">Save year</button></div>
             </form>
             @if ($year->getKey() !== $activeYearId && $terms->isEmpty())
-                <form action="{{ route('academic.years.destroy', $year) }}" method="POST">
+                <form action="{{ route('academic.years.destroy', $year) }}" method="POST" data-confirm="Delete this unused academic year?">
                     @csrf
                     @method('DELETE')
                     <button class="btn btn-outline-danger" type="submit">Delete unused year</button>

@@ -8,6 +8,10 @@ document.querySelectorAll('[data-trend]').forEach((container) => {
     );
 
     container.hidden = false;
+    const data = container.nextElementSibling;
+    if (data instanceof HTMLDetailsElement && data.hasAttribute('data-chart-data')) {
+        data.open = false;
+    }
     new BarChart(container, {
         labels: shortLabels,
         series: [points.map(({ value }) => value)],
@@ -16,5 +20,11 @@ document.querySelectorAll('[data-trend]').forEach((container) => {
         high: Number(container.dataset.maximum),
         height: 180,
         axisY: { onlyInteger: Number(container.dataset.maximum) !== 100 },
-    });
+    }, [
+        ['screen and (max-width: 690px)', {
+            axisX: {
+                labelInterpolationFnc: (label, index) => shortLabels.length > 5 && index % Math.ceil(shortLabels.length / 5) !== 0 ? null : label,
+            },
+        }],
+    ]);
 });

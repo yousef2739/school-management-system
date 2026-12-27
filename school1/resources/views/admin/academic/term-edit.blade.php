@@ -1,10 +1,12 @@
 @extends('admin.academic.layout')
 @section('title', 'Manage term')
 @section('content')
-    <h1>Manage term {{ $term->termName }}</h1>
-    <p><a href="{{ route('academic.years.show', $year) }}">{{ $year->name }}</a></p>
+    <x-ui.page :title="'Manage term '.$term->termName" :subtitle="$year->name">
+        <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('academic.years.show', $year) }}">Back to year</a></x-slot:actions>
+    </x-ui.page>
+    <x-ui.panel title="Term details">
     @if ($year->closed_at || $term->closure)
-        <p>This period is closed.</p>
+        <p class="notice notice-info">This period is closed.</p>
     @elseif ($term->active === 'yes')
         <form action="{{ route('academic.years.terms.close', [$year, $term]) }}" method="POST">
             @csrf
@@ -32,10 +34,11 @@
             </div>
             <div><button class="btn btn-primary" type="submit">Save term</button></div>
         </form>
-        <form action="{{ route('academic.years.terms.destroy', [$year, $term]) }}" method="POST">
+        <form action="{{ route('academic.years.terms.destroy', [$year, $term]) }}" method="POST" data-confirm="Delete this unused term?">
             @csrf
             @method('DELETE')
             <button class="btn btn-outline-danger" type="submit">Delete unused term</button>
         </form>
     @endif
+    </x-ui.panel>
 @endsection

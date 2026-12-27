@@ -2,16 +2,16 @@
 @section('title', 'Academic Years')
 
 @section('content')
-    <h1>Academic Years</h1>
+    <x-ui.page title="Academic years" subtitle="Plan academic years and review the school calendar." />
     @if ($unassignedTerms || $unlinkedGrades)
-        <p class="alert alert-info">
-            {{ $unassignedTerms }} term(s) have no recorded year.
-            {{ $unlinkedGrades }} grade(s) have no recorded enrollment link.
+        <p class="notice notice-info">
+            Legacy records with missing links include {{ $unassignedTerms }} terms and {{ $unlinkedGrades }} grades.
         </p>
     @endif
 
-    <table class="table table-striped">
-        <thead><tr><th>Year</th><th>Starts</th><th>Ends</th><th>Status</th></tr></thead>
+    <x-ui.panel title="School calendar">
+    <x-ui.table label="Academic years">
+        <thead><tr><th scope="col">Year</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Status</th></tr></thead>
         <tbody>
             @forelse ($years as $year)
                 <tr>
@@ -24,9 +24,10 @@
                 <tr><td colspan="4">No academic years have been configured.</td></tr>
             @endforelse
         </tbody>
-    </table>
+    </x-ui.table>
+    </x-ui.panel>
 
-    <h2 class="h4">Create academic year</h2>
+    <x-ui.panel title="Create academic year">
     <form action="{{ route('academic.years.store') }}" method="POST" class="row g-3 align-items-end">
         @csrf
         <div class="col-md-4">
@@ -43,4 +44,5 @@
         </div>
         <div class="col-md-2"><button class="btn btn-primary" type="submit">Create year</button></div>
     </form>
+    </x-ui.panel>
 @endsection

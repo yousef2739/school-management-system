@@ -1,6 +1,6 @@
 @props(['records'])
-<table class="table table-striped">
-    <thead><tr><th>Academic year</th><th>Class</th><th>Started</th><th>Ended</th><th>Status</th></tr></thead>
+<x-ui.table label="Enrollment records" :wide="true">
+    <thead><tr><th scope="col">Academic year</th><th scope="col">Class</th><th scope="col">Started</th><th scope="col">Ended</th><th scope="col">Status</th></tr></thead>
     <tbody>
         @forelse ($records as $record)
             <tr>
@@ -11,4 +11,4 @@
             <tr><td colspan="5">No year-linked enrollments.</td></tr>
         @endforelse
     </tbody>
-</table>
+</x-ui.table>

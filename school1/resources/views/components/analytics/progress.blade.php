@@ -1,21 +1,21 @@
 @props(['assignments', 'teacher' => false])
-<div class="table-responsive"><table class="table table-striped">
-    <thead><tr><th>Class</th><th>Subject</th><th>Enrolled</th><th>Submitted</th><th>Missing</th><th>Average</th></tr></thead>
+<x-ui.table label="Grade submission progress by class and subject" :wide="true">
+    <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Enrolled</th><th scope="col">Submitted</th><th scope="col">Missing</th><th scope="col">Average</th></tr></thead>
     <tbody>
         @forelse ($assignments as $row)
             <tr>
-                <td>
+                <th scope="row">
                     @if ($teacher)
                         <a href="{{ route('teacher.classe', [$row->class_id, $row->subject_id]) }}">{{ $row->class_name }}</a>
                     @else
                         {{ $row->class_name }}
                     @endif
-                </td>
-                <td>{{ $row->subject_name }}</td><td>{{ $row->enrolled }}</td><td>{{ $row->submitted ?? '—' }}</td>
-                <td>{{ $row->missing ?? '—' }}</td><td>{{ $row->average === null ? '—' : round($row->average, 1) }}</td>
+                </th>
+                <td>{{ $row->subject_name }}</td><td class="num">{{ $row->enrolled }}</td><td class="num">{{ $row->submitted ?? '—' }}</td>
+                <td class="num">{{ $row->missing ?? '—' }}</td><td class="num">{{ $row->average === null ? '—' : round($row->average, 1) }}</td>
             </tr>
         @empty
             <tr><td colspan="6">{{ $teacher ? 'No teaching assignments.' : 'No eligible teaching assignments.' }}</td></tr>
         @endforelse
     </tbody>
-</table></div>
+</x-ui.table>

@@ -1,22 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Teacher dashboard</title>
-    @vite('resources/css/bootstrap.css')
-</head>
-<body>
-    <main class="container py-4">
-        <form action="{{ route('logout') }}" method="POST" class="text-end">
-            @csrf
-            <button type="submit" class="btn btn-outline-secondary">Logout</button>
-        </form>
-        <h1>Teacher dashboard</h1>
-        <p>{{ $year?->name ?? 'Legacy calendar' }} · {{ $term?->termName ?? 'No active term' }}</p>
-        <p><a href="{{ route('teacher.report') }}">Teaching progress report</a></p>
-        <h2 class="h5">My classes and subjects</h2>
+@extends('layout.portal')
+@section('title', 'Teacher dashboard')
+
+@section('content')
+    <header class="dashboard-banner">
+        <div>
+            <h1>Teaching overview</h1>
+            <p>Review your classes and follow up on missing grades.</p>
+        </div>
+        <span class="period-label"><x-ui.icon name="calendar" :size="16" /> {{ $year?->name ?? 'Legacy calendar' }} · {{ $term?->termName ?? 'No active term' }}</span>
+    </header>
+    <div class="metric-grid">
+        <x-ui.stat label="Assigned classes" :value="$assignments->unique('class_id')->count()" icon="room" />
+        <x-ui.stat label="Enrolled students" :value="$assignments->unique('class_id')->sum('enrolled')" icon="users" tone="teal" />
+        <x-ui.stat label="Submitted grades" :value="$term ? $assignments->sum('submitted') : '—'" icon="check" tone="violet" />
+        <x-ui.stat label="Missing grades" :value="$term ? $assignments->sum('missing') : '—'" icon="file" tone="slate" />
+    </div>
+    <x-ui.panel title="My classes and subjects" description="Open a class to review its roster and submit grades.">
+        <x-slot:actions><a href="{{ route('teacher.report') }}" class="btn btn-outline-primary btn-sm">Teaching progress report</a></x-slot:actions>
+        @if (! $term)<p class="notice notice-info">Submission totals are available when a term is active.</p>@endif
         <x-analytics.progress :assignments="$assignments" :teacher="true" />
-    </main>
-</body>
-</html>
+    </x-ui.panel>
+@endsection

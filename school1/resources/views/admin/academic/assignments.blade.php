@@ -2,18 +2,19 @@
 @section('title', 'Teaching assignments')
 
 @section('content')
-    <h1>Teaching assignments</h1>
-    <p><a href="{{ route('teachers.show', $teacher) }}">{{ $teacher->fName }} {{ $teacher->lName }}</a></p>
+    <x-ui.page title="Teaching assignments" :subtitle="$teacher->fName.' '.$teacher->lName">
+        <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('teachers.show', $teacher) }}">Teacher record</a></x-slot:actions>
+    </x-ui.page>
     @if ($teacher->role === 'teacher')
-        <h2 class="h5">{{ $yearId === null ? 'Legacy assignments' : 'Current assignments' }}</h2>
-        <table class="table table-striped">
-            <thead><tr><th>Class</th><th>Subject</th><th>Action</th></tr></thead>
+        <x-ui.panel :title="$yearId === null ? 'Legacy assignments' : 'Current assignments'">
+        <x-ui.table label="Teaching assignments" :wide="true">
+            <thead><tr><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Action</th></tr></thead>
             <tbody>
                 @forelse ($current as $assignment)
                     <tr>
                         <td>{{ $assignment->roomNbr }}</td><td>{{ $assignment->subjectName }}</td>
                         <td>
-                            <form action="{{ route('academic.assignments.destroy', $teacher) }}" method="POST">
+                            <form action="{{ route('academic.assignments.destroy', $teacher) }}" method="POST" data-confirm="Remove this teaching assignment? Historical grades will be retained.">
                                 @csrf
                                 @method('DELETE')
                                 <input type="hidden" name="academicYearID" value="{{ $yearId }}">
@@ -27,7 +28,7 @@
                     <tr><td colspan="3">No current assignments.</td></tr>
                 @endforelse
             </tbody>
-        </table>
+        </x-ui.table>
         <form action="{{ route('academic.assignments.store', $teacher) }}" method="POST" class="row g-3 align-items-end mb-4">
             @csrf
             <input type="hidden" name="academicYearID" value="{{ $yearId }}">
@@ -49,11 +50,12 @@
             </div>
             <div class="col-md-2"><button class="btn btn-primary" type="submit">Add assignment</button></div>
         </form>
+        </x-ui.panel>
     @endif
 
-    <h2 class="h5">Year assignment history</h2>
-    <table class="table table-striped">
-        <thead><tr><th>Year</th><th>Class</th><th>Subject</th><th>Recorded</th><th>Removed</th></tr></thead>
+    <x-ui.panel title="Year assignment history">
+    <x-ui.table label="Assignment history by year" :wide="true">
+        <thead><tr><th scope="col">Year</th><th scope="col">Class</th><th scope="col">Subject</th><th scope="col">Recorded</th><th scope="col">Removed</th></tr></thead>
         <tbody>
             @forelse ($history as $assignment)
                 <tr>
@@ -64,6 +66,7 @@
                 <tr><td colspan="5">No year-specific assignments.</td></tr>
             @endforelse
         </tbody>
-    </table>
+    </x-ui.table>
     {{ $history->links() }}
+    </x-ui.panel>
 @endsection

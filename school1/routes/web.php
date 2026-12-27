@@ -35,7 +35,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::put('/classes/{classe}', [ClassCatalogController::class, 'update'])->name('classes.update');
     Route::delete('/classes/{classe}', [ClassCatalogController::class, 'destroy'])->name('classes.destroy');
     Route::resource('subjects', SubjectCatalogController::class)->except(['show', 'create']);
-    Route::get('/terms', [StudentController::class, 'terms']);
+    Route::get('/terms', [StudentController::class, 'terms'])->name('academic.terms.index');
     Route::post('/terms', [StudentController::class, 'editTerm']);
     Route::get('/academic-years', [AcademicYearController::class, 'index'])->name('academic.years.index');
     Route::post('/academic-years', [AcademicYearController::class, 'store'])->name('academic.years.store');

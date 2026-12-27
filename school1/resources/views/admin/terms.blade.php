@@ -2,10 +2,12 @@
 @section('title', 'Terms')
 
 @section('content')
-    <h1>Terms</h1>
-    @if ($yearId !== null)
-        <p><a href="{{ route('academic.years.show', $yearId) }}">Manage terms for the active year</a></p>
-    @endif
+    <x-ui.page title="Terms" subtitle="Choose which term is available for grade entry.">
+        @if ($yearId !== null)
+            <x-slot:actions><a class="btn btn-outline-primary" href="{{ route('academic.years.show', $yearId) }}">Manage active year</a></x-slot:actions>
+        @endif
+    </x-ui.page>
+    <x-ui.panel title="Active term">
     @if ($terms->isNotEmpty())
         <form action="{{ url('/terms') }}" method="POST" class="row g-3 align-items-end">
             @csrf
@@ -22,6 +24,7 @@
             <div class="col-md-3"><button class="btn btn-primary" type="submit">Activate term</button></div>
         </form>
     @else
-        <p>No terms are available in the current academic calendar.</p>
+        <p class="empty-state">No terms are available in the current academic calendar.</p>
     @endif
+    </x-ui.panel>
 @endsection
