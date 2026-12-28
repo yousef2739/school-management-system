@@ -2,35 +2,48 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Image;
-use Illuminate\Support\Str;
+use App\Support\SchoolAccounts;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function login(Request $request){
-        $fields = $request->validate([
-            "email" => ["required" , "email"],
-            "password" => ["required" , "min:8"]
+    public function login(Request $request)
+    {
+        $fields = $request->validateWithBag('login', [
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:8'],
         ]);
-        if(Auth::attempt(['email' => $fields["email"], 'password' => $fields["password"]] , $request->has('remember'))){
-            if(Auth::user()->role === "admin"){
-                return redirect("/dachboard");
-            }else if(Auth::user()->role === "student"){
-                return redirect("/studentPage");
-            }else{
-                return to_route("teacher");
-            }
-        }else{
-            return "false";
+
+        $authenticated = Auth::attemptWhen(
+            $fields,
+            fn ($user) => in_array($user->role, ['admin', 'teacher', 'student'], true),
+            $request->boolean('remember'),
+        );
+
+        if (! $authenticated) {
+            throw ValidationException::withMessages(['email' => trans('auth.failed')])->errorBag('login');
         }
+
+        $request->session()->regenerate();
+        $request->session()->put('school_account_version', SchoolAccounts::sessionVersion($request->user()));
+
+        return to_route(match ($request->user()->role) {
+            'admin' => 'admin.dashboard',
+            'student' => 'student.portal',
+            'teacher' => 'teacher',
+        });
     }
 
-    public function logout(){
+    public function logout(Request $request)
+    {
         Auth::logout();
-        return redirect("/");
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return to_route('login');
     }
 
     public function verifyNotice() {
@@ -47,17 +60,5 @@ class AuthController extends Controller
         $request->user()->sendEmailVerificationNotification();
      
         return back()->with('message', 'Verification link sent!');
-    }
-
-    public function image(Request $request){
-        $fields = $request->validate([
-            "image" => ["required" , "image" , "mimes:jpeg,png,jpg,gif" , "max:2084" , "dimensions:min_width=100,min_height=100,max_width=2000,max_height=2000"]
-        ]);
-        $randomName = Str::random(12);
-        $imageName = "IMG_".$randomName.".".$fields["image"]->extension();
-        $fields["image"]->storeAs("images" , $imageName);
-        Image::create([
-            "image" => $imageName 
-        ]);
     }
 }

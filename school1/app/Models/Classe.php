@@ -23,6 +23,11 @@ class Classe extends Model
     }
 
     public function students() : HasMany {
-        return $this->hasMany(User::class , "classeID" , "classeID");
+        return $this->hasMany(User::class, 'classeID', 'classeID')->where('role', 'student');
+    }
+
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class, 'classeID');
     }
 }

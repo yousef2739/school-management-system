@@ -1,50 +1,42 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Document</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
-</head>
-<body>
-    <h1 class="text-center">Classe : {{$classe->roomNbr}}</h1>
-    <h3 class="text-center">Subject : {{$subject->subjectName}}</h3>
-    <table class="table table-striped">
-        <tr>
-            <th>Name</th>
-            <th>Grade</th>
-            <th>Term</th>
-            <th>Submit</th>
-        </tr>
-        @error('grade')
-            <span style="color: red">{{$message}}</span>
-        @enderror
-        @foreach ($students as $student)
-            <tr>
-                <td>{{$student->fName}}</td>
-                <form action="/addGrade/{{$student->userID}}/{{$classe->classeID}}/{{$subject->subjectID}}" method="POST">
-                    @csrf
-                    <td><input type="text" 
-                    @foreach ($gradeStudents as $stud)
-                        @if ($student->userID === $stud[1] && $stud[2] === $terms[0]->termID)
-                            value = {{$stud[0]}}
-                            @disabled(true)
-                        @endif
-                    @endforeach    
-                    name="grade" id=""></td>
-                    <td><select name="termID" class="form-select" aria-label="Default select example">
-                        <option value="{{$terms[0]->termID}}">{{$terms[0]->termName}}</option>  
-                    </select></td>
-                    <td><input class="btn btn-warning" @foreach ($gradeStudents as $stud)
-                        @if ($student->userID === $stud[1]  && $stud[2] === $terms[0]->termID)
-                            @disabled(true)
-                        @endif
-                    @endforeach  type="submit" name="" id=""></td>
-                </form>
-            </tr>
-        @endforeach
-    </table>
-</body>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
-</html>
+@extends('layout.portal')
+@section('title', 'Class roster')
+
+@section('content')
+    <x-ui.page :title="$classe->roomNbr" :subtitle="$subject->subjectName.' · '.($term?->termName ?? 'No active term')">
+        <x-slot:actions><a class="btn btn-outline-secondary" href="{{ route('teacher') }}">Teaching overview</a></x-slot:actions>
+    </x-ui.page>
+    @if (! $term)<p class="notice notice-info">Grade entry is unavailable until an academic term is active.</p>@endif
+
+    <x-ui.panel title="Class roster" description="Grades are whole numbers from 0 to 100.">
+        <x-ui.table label="Class roster with grade submission">
+            <thead><tr><th scope="col">Student</th><th scope="col">Grade</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+                @forelse ($students as $student)
+                    @php
+                        $grade = $gradeStudents->get($student->getKey());
+                        $canSubmit = $term && $grade === null;
+                        $formId = 'grade-form-'.$student->getKey();
+                    @endphp
+                    <tr>
+                        <th scope="row">{{ $student->fName }}</th>
+                        <td>
+                            @if ($canSubmit)
+                                <form id="{{ $formId }}" action="{{ route('grades.store', [$student, $classe, $subject]) }}" method="POST">
+                                    @csrf
+                                    <input type="hidden" name="termID" value="{{ $term->getKey() }}">
+                                    <input class="form-control grade-input" type="number" min="0" max="100" step="1" name="grade" aria-label="Grade for {{ $student->fName }}" required>
+                                </form>
+                            @else
+                                <input class="form-control grade-input" type="number" value="{{ $grade }}" aria-label="Grade for {{ $student->fName }}" disabled>
+                            @endif
+                        </td>
+                        <td><span class="grade-status {{ $grade !== null ? 'recorded' : '' }}">{{ $grade !== null ? 'Recorded' : ($term ? 'Missing' : 'Unavailable') }}</span></td>
+                        <td><button class="btn btn-primary btn-sm" form="{{ $formId }}" type="submit" @disabled(! $canSubmit)>Submit</button></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4">No students are enrolled in this class.</td></tr>
+                @endforelse
+            </tbody>
+        </x-ui.table>
+    </x-ui.panel>
+@endsection

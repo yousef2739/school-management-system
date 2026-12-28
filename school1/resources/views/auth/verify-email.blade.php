@@ -1,6 +1,16 @@
-<h1>Please verify email through the email we've sent you.</h1>
-<p>Didn't get the email?</p>
-<form action="{{ route('verification.send') }}" method="POST">
-    @csrf
-    <button type="submit">Send again</button>
-</form>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Verify email · Meridian</title>
+    @vite('resources/css/bootstrap.css')
+</head>
+<body>
+    <main class="container py-4">
+        <x-ui.brand />
+        <div class="mt-4"><x-ui.page title="Verify your email" /></div>
+        <p>Use the verification link sent to your school email address.</p>
+    </main>
+</body>
+</html>
