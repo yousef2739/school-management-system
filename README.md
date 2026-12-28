@@ -6,6 +6,14 @@ Meridian is a Laravel school management application for enrollment, teaching ass
 
 [Screenshot gallery](docs/screenshots/README.md) · [Database architecture](docs/architecture.md) · [Deployment guide](docs/deployment.md) · [Release verification](docs/release.md)
 
+## Project Demonstration
+
+[![Play the Meridian v1.0.0 project demo](docs/screenshots/Meridian-v1.0.0-Thumbnail.png)](https://github.com/yousef2739/school-management-system/releases/download/v1.0.0/Meridian-v1.0.0-Demo-Final.mp4)
+
+[Download the demo (MP4, 1 min 51 sec)](https://github.com/yousef2739/school-management-system/releases/download/v1.0.0/Meridian-v1.0.0-Demo-Final.mp4) · [English subtitles (SRT)](https://github.com/yousef2739/school-management-system/releases/download/v1.0.0/Meridian-v1.0.0-Demo-Final.en.srt)
+
+The walkthrough uses a synthetic school database. The administrator reviews enrollment, academic years, and student and teacher records. The teacher submits a grade of 88 for Jules, who then signs in to see it on the student dashboard and transcript. The demo also shows a filtered report, CSV export, and the mobile workspace.
+
 ## What each role can do
 
 | Role | Workflows |
