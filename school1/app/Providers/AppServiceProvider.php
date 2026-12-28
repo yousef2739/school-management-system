@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\DemoAccess;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -29,7 +30,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Auth::provider('school-users', fn ($app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))
-            ->withQuery(fn ($query) => $query->where('role', '<>', 'archived')));
+            ->withQuery(fn ($query) => $query->where('role', '<>', 'archived')
+                ->when(! DemoAccess::canAuthenticate($app['request']),
+                    fn ($users) => $users->whereRaw('LOWER(email) NOT LIKE ?', ['%@'.DemoAccess::DOMAIN]))));
 
         Paginator::useBootstrapFive();
         Route::model('student', User::class);

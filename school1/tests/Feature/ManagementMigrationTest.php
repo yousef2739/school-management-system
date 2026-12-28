@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\Support\CreatesSchoolUsers;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
+#[Group('schema')]
 class ManagementMigrationTest extends TestCase
 {
     use CreatesSchoolUsers;

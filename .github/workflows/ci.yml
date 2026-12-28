@@ -1,0 +1,79 @@
+name: Meridian CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: school1
+
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, zip
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.24.0'
+          cache: npm
+          cache-dependency-path: school1/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          composer validate --strict
+          composer install --no-interaction --prefer-dist --no-progress
+          npm ci
+      - name: Check PHP and run SQLite tests
+        run: |
+          find app bootstrap config database routes scripts tests -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          php artisan test --compact --fail-on-deprecation
+      - name: Audit dependencies
+        run: |
+          composer audit --locked
+          npm audit
+      - name: Build and compile production assets
+        run: |
+          npm run build
+          php artisan route:cache
+          php artisan view:cache
+
+  mariadb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_HOST: '%'
+          MARIADB_ROOT_PASSWORD: meridian-ephemeral-ci
+        ports:
+          - 33306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_mysql, zip
+          coverage: none
+          tools: composer:v2
+      - name: Install locked PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Run MariaDB tests in disposable schemas
+        env:
+          MERIDIAN_TEST_DB_PASSWORD: meridian-ephemeral-ci
+        run: php scripts/test-mariadb.php
